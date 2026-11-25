@@ -1,0 +1,7 @@
+{
+  "newSkillProtection": 3,
+  "fusionPity": 3,
+  "fusionCardWeight": 0.45,
+  "excludeMaxLevel": true,
+  "fallbackSupplyId": "supply-pack"
+}

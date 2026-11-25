@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "tasks": [
+    {
+      "id": "daily_survive_8min",
+      "title": "生存训练",
+      "description": "累计生存 8 分钟",
+      "type": "survive_time",
+      "targetValue": 480,
+      "rewardId": "daily_task_reward",
+      "weight": 10,
+      "enabled": true
+    },
+    {
+      "id": "daily_kill_80",
+      "title": "清剿威胁",
+      "description": "击败 80 个敌人",
+      "type": "kill_count",
+      "targetValue": 80,
+      "rewardId": "daily_task_reward",
+      "weight": 10,
+      "enabled": true
+    },
+    {
+      "id": "daily_stage_complete",
+      "title": "阶段挑战",
+      "description": "完成 1 个阶段目标",
+      "type": "stage_complete",
+      "targetValue": 1,
+      "rewardId": "daily_task_reward",
+      "weight": 10,
+      "enabled": true
+    },
+    {
+      "id": "daily_fusion",
+      "title": "星辉共鸣",
+      "description": "获得 1 次融合",
+      "type": "fusion_create",
+      "targetValue": 1,
+      "rewardId": "daily_task_reward",
+      "weight": 10,
+      "enabled": true
+    },
+    {
+      "id": "daily_boss",
+      "title": "Boss 猎手",
+      "description": "击败 1 个 Boss",
+      "type": "boss_kill",
+      "targetValue": 1,
+      "rewardId": "daily_task_reward",
+      "weight": 10,
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "files": [
+    "game_global_config.json",
+    "player_config.json",
+    "xp_curve_config.json",
+    "enemy_config.json",
+    "enemy_spawn_theme_config.json",
+    "difficulty_config.json",
+    "skill_config.json",
+    "fusion_config.json",
+    "skill_pool_config.json",
+    "stage_goal_config.json",
+    "stage_reward_config.json",
+    "star_event_config.json",
+    "blessing_config.json",
+    "daily_task_config.json",
+    "achievement_config.json",
+    "bestiary_config.json",
+    "shop_config.json"
+  ]
+}

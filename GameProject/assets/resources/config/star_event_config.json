@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "chargeRules": {
+    "normalKill": 0.18,
+    "eliteKill": 4,
+    "bossKill": 15,
+    "playerLevelUp": 3,
+    "fusionCreated": 5,
+    "survivalChargePerSecond": 0.08,
+    "survivalChargeStartSeconds": 360,
+    "maxCharge": 100,
+    "triggerThreshold": 100,
+    "cooldownSeconds": 90,
+    "overchargeCap": 20
+  },
+  "events": [
+    {
+      "id": "firefly_bounty",
+      "title": "萤火丰饶",
+      "description": "30 秒内击杀经验提高，每 2 秒生成额外经验",
+      "minStartSeconds": 360,
+      "durationSeconds": 30,
+      "weight": 20,
+      "params": {
+        "xpMultiplier": 1.5,
+        "extraXpInterval": 2
+      },
+      "enabled": true
+    },
+    {
+      "id": "twin_hunt",
+      "title": "双子猎场",
+      "description": "生成两只精英敌人",
+      "minStartSeconds": 420,
+      "durationSeconds": 35,
+      "weight": 25,
+      "params": {
+        "eliteCount": 2
+      },
+      "enabled": true
+    },
+    {
+      "id": "frost_storm",
+      "title": "糖霜风暴",
+      "description": "玩家移速降低 10%，持续 30 秒",
+      "minStartSeconds": 480,
+      "durationSeconds": 30,
+      "weight": 20,
+      "params": {
+        "moveSpeedMultiplier": 0.9
+      },
+      "enabled": true
+    },
+    {
+      "id": "moon_meteor",
+      "title": "月陨流星",
+      "description": "每 2 秒生成落星预警，预警 0.9 秒后造成伤害",
+      "minStartSeconds": 540,
+      "durationSeconds": 30,
+      "weight": 15,
+      "params": {
+        "meteorInterval": 2,
+        "warningSeconds": 0.9,
+        "maxMeteors": 3
+      },
+      "enabled": true
+    },
+    {
+      "id": "star_tide_assault",
+      "title": "星潮突袭",
+      "description": "持续 45 秒，刷怪率 x1.25，额外生成冲锋敌人",
+      "minStartSeconds": 600,
+      "durationSeconds": 45,
+      "weight": 20,
+      "params": {
+        "spawnRateMultiplier": 1.25,
+        "rusherCount": 4
+      },
+      "enabled": true
+    }
+  ]
+}

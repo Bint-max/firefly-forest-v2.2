@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "achievements": [
+    {
+      "id": "ach_survive_5min",
+      "title": "初露锋芒",
+      "description": "单局生存 5 分钟",
+      "category": "survival",
+      "type": "survive_time",
+      "targetValue": 300,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_survive_10min",
+      "title": "坚持不懈",
+      "description": "单局生存 10 分钟",
+      "category": "survival",
+      "type": "survive_time",
+      "targetValue": 600,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_survive_20min",
+      "title": "无尽行者",
+      "description": "单局生存 20 分钟",
+      "category": "survival",
+      "type": "survive_time",
+      "targetValue": 1200,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_kill_100",
+      "title": "百敌斩",
+      "description": "累计击杀 100 个敌人",
+      "category": "kills",
+      "type": "kill_count",
+      "targetValue": 100,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_kill_1000",
+      "title": "千敌斩",
+      "description": "累计击杀 1000 个敌人",
+      "category": "kills",
+      "type": "kill_count",
+      "targetValue": 1000,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_skill_unlock_all",
+      "title": "技能大师",
+      "description": "首次解锁全部 12 个基础技能",
+      "category": "skills",
+      "type": "skill_unlock",
+      "targetValue": 12,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_fusion_first",
+      "title": "星辉共鸣",
+      "description": "首次完成融合",
+      "category": "skills",
+      "type": "fusion_count",
+      "targetValue": 1,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_fusion_10",
+      "title": "融合宗师",
+      "description": "累计完成 10 次融合",
+      "category": "skills",
+      "type": "fusion_count",
+      "targetValue": 10,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_boss_first",
+      "title": "首败强敌",
+      "description": "首次击败 Boss",
+      "category": "boss",
+      "type": "boss_kill",
+      "targetValue": 1,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_stage_10",
+      "title": "阶段先锋",
+      "description": "累计完成 10 个阶段目标",
+      "category": "stages",
+      "type": "stage_count",
+      "targetValue": 10,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_difficulty_hard",
+      "title": "困难求生",
+      "description": "困难难度生存 10 分钟",
+      "category": "difficulty",
+      "type": "difficulty_survive",
+      "targetValue": 600,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    },
+    {
+      "id": "ach_difficulty_hell",
+      "title": "炼狱求生",
+      "description": "炼狱难度生存 10 分钟",
+      "category": "difficulty",
+      "type": "difficulty_survive",
+      "targetValue": 600,
+      "rewardId": "achievement_reward",
+      "hidden": false,
+      "enabled": true
+    }
+  ]
+}

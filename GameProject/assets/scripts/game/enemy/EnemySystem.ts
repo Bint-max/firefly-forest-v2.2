@@ -1,0 +1,349 @@
+import { EventBus } from '../../framework/EventBus';
+import { SeededRandom } from '../../framework/SeededRandom';
+import { DifficultyEntry, EnemyEntry, SpawnThemeEntry } from '../../framework/config/ConfigLoader';
+import { EnemyEntity, PlayerEntity, Vec2, XpGemEntity, StardustEntity } from '../combat/CombatEntity';
+
+export interface EnemySystemConfig {
+    maxEnemies: number;
+    recycleDistance: number;
+    openingWaveCount: number;
+    openingSpawnMin: number;
+    openingSpawnMax: number;
+}
+
+export interface EnemySpawnResult {
+    enemies: EnemyEntity[];
+    xpGems: XpGemEntity[];
+    stardust: StardustEntity[];
+}
+
+/**
+ * 敌人系统。
+ * - 管理敌人实体生命周期。
+ * - 按刷怪主题和难度生成敌人。
+ * - 更新敌人行为（追击玩家）。
+ * - 处理精英怪和召唤物预算。
+ */
+export class EnemySystem {
+    private enemies: EnemyEntity[] = [];
+    private xpGems: XpGemEntity[] = [];
+    private stardust: StardustEntity[] = [];
+    private nextUid = 1000;
+    private spawnTimer = 0;
+    private nextEliteAt = 150;
+    private uidCounter = 1;
+
+    constructor(
+        private readonly bus: EventBus,
+        private readonly rng: SeededRandom,
+        private readonly config: EnemySystemConfig,
+        private readonly enemyConfigs: Readonly<Record<string, EnemyEntry>>,
+        private readonly spawnThemes: ReadonlyArray<SpawnThemeEntry>,
+        private readonly difficulty: DifficultyEntry
+    ) {}
+
+    /**
+     * 重置系统。
+     */
+    reset(): void {
+        this.enemies = [];
+        this.xpGems = [];
+        this.stardust = [];
+        this.spawnTimer = 0;
+        this.nextEliteAt = 150;
+    }
+
+    /**
+     * 生成开局第一波敌人。
+     */
+    spawnOpeningWave(playerX: number, playerY: number): void {
+        for (let i = 0; i < this.config.openingWaveCount; i++) {
+            this.spawnEnemy('chaser', playerX, playerY, false, true);
+        }
+    }
+
+    /**
+     * 每帧更新。
+     */
+    update(dt: number, effectiveTime: number, player: Readonly<PlayerEntity>, threatTier: number): void {
+        if (!player.active) return;
+
+        this.spawnTimer += dt;
+        const theme = this.getThemeForTime(effectiveTime);
+        const spawnRate = this.computeSpawnRate(theme, threatTier);
+        const targetActive = this.computeTargetActive(theme, threatTier);
+
+        if (this.spawnTimer >= 1 / spawnRate && this.enemies.length < targetActive) {
+            this.spawnTimer = 0;
+            const id = this.pickEnemyId(theme);
+            this.spawnEnemy(id, player.position.x, player.position.y);
+        }
+
+        if (effectiveTime >= this.nextEliteAt) {
+            this.spawnEnemy('brute', player.position.x, player.position.y, true);
+            this.nextEliteAt += this.getEliteInterval(effectiveTime);
+        }
+
+        this.updateEnemies(dt, player);
+        this.updateDrops(dt, player);
+    }
+
+    /**
+     * 获取当前敌人列表副本。
+     */
+    getEnemies(): ReadonlyArray<Readonly<EnemyEntity>> {
+        return this.enemies;
+    }
+
+    /**
+     * 获取掉落物。
+     */
+    getXpGems(): ReadonlyArray<Readonly<XpGemEntity>> {
+        return this.xpGems;
+    }
+
+    getStardust(): ReadonlyArray<Readonly<StardustEntity>> {
+        return this.stardust;
+    }
+
+    /**
+     * 玩家拾取星屑。
+     * @returns 是否拾取成功
+     */
+    collectStardust(uid: number): boolean {
+        const index = this.stardust.findIndex((s) => s.uid === uid && s.active);
+        if (index < 0) return false;
+        const dust = this.stardust[index];
+        dust.active = false;
+        this.stardust.splice(index, 1);
+        this.bus.emit({
+            eventId: `stardust-collect-${Date.now()}-${dust.uid}`,
+            runId: '',
+            effectiveTimeMs: 0,
+            sourceId: 'EnemySystem',
+            type: 'stardust_collected',
+            payload: { amount: dust.value, uid: dust.uid },
+        });
+        return true;
+    }
+
+    /**
+     * 根据 UID 查找敌人索引。
+     */
+    findEnemyIndex(uid: number): number {
+        return this.enemies.findIndex((e) => e.uid === uid);
+    }
+
+    /**
+     * 对指定索引敌人造成伤害。
+     */
+    damageEnemyAt(index: number, amount: number): boolean {
+        const enemy = this.enemies[index];
+        if (!enemy || !enemy.active) return false;
+        enemy.hp -= amount;
+        if (enemy.hp <= 0) {
+            this.killEnemy(index);
+            return true;
+        }
+        return true;
+    }
+
+    /**
+     * 获取当前活动敌人数量（含召唤物）。
+     */
+    getActiveCount(): number {
+        return this.enemies.filter((e) => e.active).length;
+    }
+
+    private spawnEnemy(id: string, playerX: number, playerY: number, forceElite = false, openingWave = false): EnemyEntity | null {
+        const cfg = this.enemyConfigs[id];
+        if (!cfg) return null;
+        if (this.enemies.length >= this.config.maxEnemies && !openingWave) return null;
+
+        const angle = this.rng.next() * Math.PI * 2;
+        const distance = openingWave
+            ? this.config.openingSpawnMin + this.rng.next() * (this.config.openingSpawnMax - this.config.openingSpawnMin)
+            : 560 + this.rng.next() * 140;
+        const x = playerX + Math.cos(angle) * distance;
+        const y = playerY + Math.sin(angle) * distance;
+
+        const eliteScale = forceElite ? 1.35 : 1;
+        const hp = cfg.hp * this.difficulty.enemyHpMultiplier * eliteScale;
+        const enemy: EnemyEntity = {
+            uid: this.nextUid++,
+            position: { x, y },
+            radius: cfg.radius * (forceElite ? 1.18 : 1),
+            active: true,
+            role: cfg.role as EnemyEntity['role'],
+            hp,
+            maxHp: hp,
+            speed: cfg.moveSpeed * this.difficulty.enemySpeedMultiplier,
+            damage: cfg.contactDamage * this.difficulty.enemyDamageMultiplier,
+            elite: forceElite,
+            minion: false,
+            slowTimer: 0,
+            freezeTimer: 0,
+            stunTimer: 0,
+            configId: id,
+            facingX: 0,
+            facingY: -1,
+        };
+        this.enemies.push(enemy);
+        return enemy;
+    }
+
+    private updateEnemies(dt: number, player: Readonly<PlayerEntity>): void {
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+            const enemy = this.enemies[i];
+            if (!enemy.active) continue;
+
+            const dx = player.position.x - enemy.position.x;
+            const dy = player.position.y - enemy.position.y;
+            const dist = Math.max(0.001, Math.sqrt(dx * dx + dy * dy));
+
+            // 过远非精英回收
+            if (dist > this.config.recycleDistance && !enemy.elite && !enemy.minion) {
+                enemy.active = false;
+                this.enemies.splice(i, 1);
+                continue;
+            }
+
+            // 减速/冻结/眩晕处理
+            enemy.slowTimer = Math.max(0, enemy.slowTimer - dt);
+            enemy.freezeTimer = Math.max(0, enemy.freezeTimer - dt);
+            enemy.stunTimer = Math.max(0, enemy.stunTimer - dt);
+
+            if (enemy.freezeTimer > 0 || enemy.stunTimer > 0) continue;
+
+            const slowMultiplier = enemy.slowTimer > 0 ? 0.68 : 1;
+            const moveSpeed = enemy.speed * slowMultiplier;
+            enemy.position.x += (dx / dist) * moveSpeed * dt;
+            enemy.position.y += (dy / dist) * moveSpeed * dt;
+            enemy.facingX = dx / dist;
+            enemy.facingY = dy / dist;
+
+            // 碰撞玩家
+            if (dist <= enemy.radius + player.radius && player.active) {
+                this.bus.emit({
+                    eventId: `enemy-contact-${Date.now()}-${enemy.uid}`,
+                    runId: '',
+                    effectiveTimeMs: 0,
+                    sourceId: 'EnemySystem',
+                    type: 'enemy_contact_player',
+                    payload: { enemyUid: enemy.uid, damage: enemy.damage },
+                });
+                // 推开敌人，避免粘住
+                const push = enemy.radius + player.radius + 8;
+                enemy.position.x = player.position.x - (dx / dist) * push;
+                enemy.position.y = player.position.y - (dy / dist) * push;
+            }
+        }
+    }
+
+    private updateDrops(dt: number, player: Readonly<PlayerEntity>): void {
+        if (!player.active) return;
+
+        // 星屑向玩家吸附与拾取
+        for (let i = this.stardust.length - 1; i >= 0; i--) {
+            const dust = this.stardust[i];
+            if (!dust.active) {
+                this.stardust.splice(i, 1);
+                continue;
+            }
+            const dx = player.position.x - dust.position.x;
+            const dy = player.position.y - dust.position.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const pickupDist = player.radius + dust.radius;
+
+            if (dist <= pickupDist) {
+                this.collectStardust(dust.uid);
+            } else if (dist < 260) {
+                const speed = 640;
+                dust.position.x += (dx / Math.max(0.001, dist)) * speed * dt;
+                dust.position.y += (dy / Math.max(0.001, dist)) * speed * dt;
+            }
+        }
+
+        // 经验宝石向玩家吸附
+        for (const gem of this.xpGems) {
+            if (!gem.active) continue;
+            const dx = player.position.x - gem.position.x;
+            const dy = player.position.y - gem.position.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 340) {
+                gem.magnetized = true;
+            }
+            if (gem.magnetized) {
+                const speed = 720;
+                gem.position.x += (dx / Math.max(0.001, dist)) * speed * dt;
+                gem.position.y += (dy / Math.max(0.001, dist)) * speed * dt;
+            }
+        }
+    }
+
+    private killEnemy(index: number): void {
+        const enemy = this.enemies[index];
+        if (!enemy) return;
+        enemy.active = false;
+
+        const cfg = this.enemyConfigs[enemy.configId];
+        if (!cfg) return;
+
+        // 掉落星屑
+        this.stardust.push({
+            uid: this.nextUid++,
+            position: { ...enemy.position },
+            radius: 6,
+            active: true,
+            value: enemy.elite ? cfg.stardustReward * 5 : cfg.stardustReward,
+        });
+
+        // 掉落经验
+        this.xpGems.push({
+            uid: this.nextUid++,
+            position: { ...enemy.position },
+            radius: 5,
+            active: true,
+            value: cfg.xpReward,
+            magnetized: false,
+        });
+
+        this.enemies.splice(index, 1);
+
+        this.bus.emit({
+            eventId: `enemy-death-${Date.now()}-${enemy.uid}`,
+            runId: '',
+            effectiveTimeMs: 0,
+            sourceId: 'EnemySystem',
+            type: 'enemy_killed',
+            payload: { enemyUid: enemy.uid, configId: enemy.configId, elite: enemy.elite },
+        });
+    }
+
+    private getThemeForTime(effectiveTime: number): SpawnThemeEntry | undefined {
+        return this.spawnThemes.find((t) => effectiveTime >= t.startSeconds && (t.endSeconds === null || effectiveTime < t.endSeconds));
+    }
+
+    private computeSpawnRate(theme: SpawnThemeEntry | undefined, threatTier: number): number {
+        const base = theme?.spawnRate ?? 1;
+        return Math.min(4.2, (1.2 + 0.26 * (threatTier - 1)) * base * this.difficulty.spawnRateMultiplier);
+    }
+
+    private computeTargetActive(theme: SpawnThemeEntry | undefined, threatTier: number): number {
+        const base = 26 + 7 * (threatTier - 1);
+        return Math.min(this.config.maxEnemies, Math.floor(base * (theme?.targetCountMultiplier ?? 1) * this.difficulty.targetCountMultiplier));
+    }
+
+    private pickEnemyId(theme: SpawnThemeEntry | undefined): string {
+        const weights = theme?.enemyWeights ?? { chaser: 1, runner: 1, brute: 0 };
+        const ids = Object.keys(weights);
+        const ws = ids.map((id) => weights[id] ?? 0);
+        return this.rng.pickWeighted(ids, ws);
+    }
+
+    private getEliteInterval(effectiveTime: number): number {
+        if (effectiveTime >= 900 + 300) return 75;
+        if (effectiveTime >= 900) return 90;
+        return 120;
+    }
+}

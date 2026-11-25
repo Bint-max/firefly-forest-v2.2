@@ -1,0 +1,9 @@
+{
+  "playerId": "default",
+  "baseHp": 100,
+  "baseMoveSpeed": 220,
+  "hitInvulnerabilitySeconds": 0.8,
+  "baseAttackRadius": 360,
+  "baseAttackCooldown": 0.45,
+  "basePickupRadius": 340
+}

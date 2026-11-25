@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "maxRunDurationSeconds": 3600,
+  "playerRadius": 18,
+  "baseAttackRadius": 360,
+  "basePickupRadius": 340,
+  "maxEnemies": 80,
+  "maxProjectiles": 80,
+  "maxXpItems": 100,
+  "bossIntervalSeconds": 240,
+  "bossWarningSeconds": 5,
+  "shopIntervalSeconds": 150,
+  "astralEventStartSeconds": 360
+}

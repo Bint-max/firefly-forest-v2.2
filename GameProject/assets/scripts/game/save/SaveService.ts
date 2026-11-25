@@ -1,0 +1,301 @@
+/**
+ * 萤火软糖森林 V2.2 - 存档服务
+ * 负责版本化读写、校验、迁移和备份。
+ * 不依赖 Cocos 节点，可在 headless 环境测试。
+ */
+
+export const SAVE_VERSION = 2;
+
+export interface SaveSettings {
+    soundEnabled: boolean;
+    musicEnabled: boolean;
+    reduceFlash: boolean;
+    reduceCameraMotion: boolean;
+    qualityLevel: 'low' | 'medium' | 'high';
+}
+
+export interface SaveProgression {
+    fireflyCrystals: number;
+    blessings: Record<string, number>;
+    unlockedSkills: string[];
+    unlockedFusions: string[];
+    unlockedBosses: string[];
+}
+
+export interface SaveTasks {
+    daily: Record<string, unknown>;
+    achievements: Record<string, unknown>;
+}
+
+export interface SaveRecords {
+    bestTime: number;
+    bestKills: number;
+    bestLevel: number;
+    totalRuns: number;
+}
+
+export interface SaveData {
+    saveVersion: number;
+    updatedAt: number;
+    settings: SaveSettings;
+    progression: SaveProgression;
+    tasks: SaveTasks;
+    records: SaveRecords;
+}
+
+export interface SaveMigrationContext {
+    /** 是否备份旧数据 */
+    backupOldData: boolean;
+    /** 备份数据存储位置 */
+    backupKey?: string;
+}
+
+export type StorageBackend = {
+    getItem(key: string): string | null | Promise<string | null>;
+    setItem(key: string, value: string): void | Promise<void>;
+    removeItem(key: string): void | Promise<void>;
+};
+
+const DEFAULT_SAVE_DATA: SaveData = {
+    saveVersion: SAVE_VERSION,
+    updatedAt: 0,
+    settings: {
+        soundEnabled: true,
+        musicEnabled: true,
+        reduceFlash: false,
+        reduceCameraMotion: false,
+        qualityLevel: 'medium',
+    },
+    progression: {
+        fireflyCrystals: 0,
+        blessings: {},
+        unlockedSkills: ['starlight'],
+        unlockedFusions: [],
+        unlockedBosses: [],
+    },
+    tasks: {
+        daily: {},
+        achievements: {},
+    },
+    records: {
+        bestTime: 0,
+        bestKills: 0,
+        bestLevel: 1,
+        totalRuns: 0,
+    },
+};
+
+/** V2.1.3 旧键映射表 */
+const LEGACY_KEYS: Record<string, string> = {
+    'm0.best-record.v1': 'bestRecord',
+    'm0.local-leaderboard.v1': 'leaderboard',
+    'm0.tutorial.v1': 'tutorial',
+    'm0.sound.v1': 'sound',
+    'm0.difficulty.v1': 'difficulty',
+    'm0.reduce-flash.v1': 'reduceFlash',
+    'm0.reduce-camera-motion.v1': 'reduceCameraMotion',
+};
+
+/**
+ * 存档服务。
+ */
+export class SaveService {
+    private data: SaveData = JSON.parse(JSON.stringify(DEFAULT_SAVE_DATA));
+    private loaded = false;
+
+    constructor(
+        private readonly storage: StorageBackend,
+        private readonly saveKey = 'firefly.v22.save',
+        private readonly context: SaveMigrationContext = { backupOldData: true }
+    ) {}
+
+    /**
+     * 异步加载存档。
+     */
+    async load(): Promise<SaveData> {
+        try {
+            const raw = await this.storage.getItem(this.saveKey);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                this.data = this.migrate(parsed);
+            } else {
+                this.data = await this.migrateFromLegacy();
+            }
+        } catch (err) {
+            console.error('[SaveService] load failed, using defaults:', err);
+            this.data = JSON.parse(JSON.stringify(DEFAULT_SAVE_DATA));
+        }
+        this.loaded = true;
+        return this.data;
+    }
+
+    /**
+     * 异步保存存档。
+     */
+    async save(): Promise<void> {
+        this.data.updatedAt = Date.now();
+        this.data.saveVersion = SAVE_VERSION;
+        try {
+            await this.storage.setItem(this.saveKey, JSON.stringify(this.data));
+        } catch (err) {
+            console.error('[SaveService] save failed:', err);
+            throw err;
+        }
+    }
+
+    /**
+     * 获取存档数据副本。
+     */
+    getData(): SaveData {
+        return JSON.parse(JSON.stringify(this.data));
+    }
+
+    /**
+     * 更新存档数据并保存。
+     */
+    async update(partial: DeepPartial<SaveData>): Promise<void> {
+        this.data = deepMerge(this.data, partial);
+        await this.save();
+    }
+
+    /**
+     * 增加萤火结晶。
+     */
+    async addCrystals(amount: number): Promise<void> {
+        this.data.progression.fireflyCrystals = Math.max(0, this.data.progression.fireflyCrystals + amount);
+        await this.save();
+    }
+
+    /**
+     * 消费萤火结晶。
+     */
+    async spendCrystals(amount: number): Promise<boolean> {
+        if (this.data.progression.fireflyCrystals < amount) return false;
+        this.data.progression.fireflyCrystals -= amount;
+        await this.save();
+        return true;
+    }
+
+    /**
+     * 解锁技能/融合/Boss。
+     */
+    async unlock(type: 'skill' | 'fusion' | 'boss', id: string): Promise<void> {
+        const list =
+            type === 'skill'
+                ? this.data.progression.unlockedSkills
+                : type === 'fusion'
+                ? this.data.progression.unlockedFusions
+                : this.data.progression.unlockedBosses;
+        if (!list.includes(id)) {
+            list.push(id);
+            await this.save();
+        }
+    }
+
+    /**
+     * 更新本局记录。
+     */
+    async updateRecords(run: { time: number; kills: number; level: number }): Promise<void> {
+        this.data.records.totalRuns += 1;
+        this.data.records.bestTime = Math.max(this.data.records.bestTime, run.time);
+        this.data.records.bestKills = Math.max(this.data.records.bestKills, run.kills);
+        this.data.records.bestLevel = Math.max(this.data.records.bestLevel, run.level);
+        await this.save();
+    }
+
+    /**
+     * 是否已加载。
+     */
+    isLoaded(): boolean {
+        return this.loaded;
+    }
+
+    private migrate(raw: unknown): SaveData {
+        if (!raw || typeof raw !== 'object') {
+            return JSON.parse(JSON.stringify(DEFAULT_SAVE_DATA));
+        }
+        const input = raw as Partial<SaveData>;
+        const version = input.saveVersion ?? 0;
+
+        // 从 V1 / V2.1.3 迁移
+        let result: SaveData = JSON.parse(JSON.stringify(DEFAULT_SAVE_DATA));
+        result = deepMerge(result, input as DeepPartial<SaveData>);
+
+        if (version < SAVE_VERSION) {
+            console.log(`[SaveService] migrating save from v${version} to v${SAVE_VERSION}`);
+            result = this.applyMigrations(result, version);
+        }
+
+        return result;
+    }
+
+    private applyMigrations(data: SaveData, fromVersion: number): SaveData {
+        // V1 -> V2: 新增 progression.unlockedBosses、records.totalRuns
+        if (fromVersion < 2) {
+            if (!data.progression.unlockedBosses) data.progression.unlockedBosses = [];
+            if (data.records.totalRuns === undefined) data.records.totalRuns = 0;
+        }
+        return data;
+    }
+
+    private async migrateFromLegacy(): Promise<SaveData> {
+        const result = JSON.parse(JSON.stringify(DEFAULT_SAVE_DATA));
+        let hasLegacy = false;
+        for (const [key, field] of Object.entries(LEGACY_KEYS)) {
+            try {
+                const value = await this.storage.getItem(key);
+                if (value === null || value === undefined) continue;
+                hasLegacy = true;
+                if (this.context.backupOldData) {
+                    await this.storage.setItem(`${key}.backup`, value);
+                }
+                // 简单字段映射
+                if (field === 'sound') {
+                    result.settings.soundEnabled = value !== 'false';
+                    result.settings.musicEnabled = value !== 'false';
+                } else if (field === 'reduceFlash') {
+                    result.settings.reduceFlash = value === 'true';
+                } else if (field === 'reduceCameraMotion') {
+                    result.settings.reduceCameraMotion = value === 'true';
+                } else if (field === 'bestRecord') {
+                    try {
+                        const record = JSON.parse(value);
+                        result.records.bestTime = record.time ?? 0;
+                        result.records.bestKills = record.kills ?? 0;
+                        result.records.bestLevel = record.level ?? 1;
+                    } catch {
+                        // ignore
+                    }
+                }
+            } catch (err) {
+                console.warn(`[SaveService] legacy key ${key} read failed:`, err);
+            }
+        }
+        if (hasLegacy) {
+            console.log('[SaveService] migrated from V2.1.3 legacy keys');
+        }
+        return result;
+    }
+}
+
+type DeepPartial<T> = {
+    [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
+};
+
+function deepMerge<T extends object>(target: T, source: DeepPartial<T>): T {
+    const result = JSON.parse(JSON.stringify(target)) as T;
+    for (const key of Object.keys(source) as Array<keyof T>) {
+        const srcVal = source[key];
+        if (srcVal === undefined) continue;
+        if (srcVal && typeof srcVal === 'object' && !Array.isArray(srcVal)) {
+            result[key] = deepMerge(
+                (result[key] as Record<string, unknown>) ?? {},
+                srcVal as DeepPartial<Record<string, unknown>>
+            ) as T[keyof T];
+        } else {
+            result[key] = srcVal as T[keyof T];
+        }
+    }
+    return result;
+}
+

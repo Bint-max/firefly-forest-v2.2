@@ -1,0 +1,16 @@
+# 依赖
+node_modules/
+
+# headless 测试输出
+tests/dist/
+
+# Cocos 构建产物
+build/
+
+# 框架源码目录下不应出现的编译产物（Cocos 会输出到 build/）
+assets/scripts/framework/**/*.js
+assets/scripts/framework/**/*.js.map
+
+# 编辑器/系统文件
+.DS_Store
+Thumbs.db

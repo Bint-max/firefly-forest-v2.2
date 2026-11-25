@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "outDir": "./tests/dist",
+    "rootDir": "./assets/scripts",
+    "types": ["node"]
+  },
+  "include": [
+    "./assets/scripts/framework/**/*.ts",
+    "./assets/scripts/game/**/*.ts"
+  ],
+  "exclude": [
+    "./tests/dist",
+    "./build"
+  ]
+}

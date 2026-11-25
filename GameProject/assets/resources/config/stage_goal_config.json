@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "goals": [
+    {
+      "id": "kill_quota_opening",
+      "title": "清理威胁",
+      "description": "阶段内击杀 15 个普通敌人",
+      "type": "kill_quota",
+      "minSurvivalSeconds": 0,
+      "maxSurvivalSeconds": 300,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 15,
+      "rewardId": "stage_opening_main",
+      "weight": 30,
+      "enabled": true
+    },
+    {
+      "id": "survive_timer_opening",
+      "title": "坚守阵地",
+      "description": "在本阶段生存 60 秒",
+      "type": "survive_timer",
+      "minSurvivalSeconds": 0,
+      "maxSurvivalSeconds": 300,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 60,
+      "rewardId": "stage_opening_main",
+      "weight": 20,
+      "enabled": true
+    },
+    {
+      "id": "collect_stardust_opening",
+      "title": "星屑收集",
+      "description": "本阶段拾取 10 个星屑",
+      "type": "collect_stardust",
+      "minSurvivalSeconds": 0,
+      "maxSurvivalSeconds": 300,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 10,
+      "rewardId": "stage_opening_main",
+      "weight": 20,
+      "enabled": true
+    },
+    {
+      "id": "skill_growth_opening",
+      "title": "构筑进阶",
+      "description": "本阶段升级技能 2 次",
+      "type": "skill_growth",
+      "minSurvivalSeconds": 0,
+      "maxSurvivalSeconds": 300,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 2,
+      "rewardId": "stage_opening_main",
+      "weight": 20,
+      "enabled": true
+    },
+    {
+      "id": "boss_survive_woods",
+      "title": "Boss 围猎",
+      "description": "击败本阶段 Boss",
+      "type": "boss_survive",
+      "minSurvivalSeconds": 300,
+      "maxSurvivalSeconds": 600,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 1,
+      "rewardId": "stage_woods_main",
+      "weight": 25,
+      "requiresBoss": true,
+      "enabled": true
+    },
+    {
+      "id": "kill_quota_woods",
+      "title": "清理威胁",
+      "description": "阶段内击杀 25 个普通敌人",
+      "type": "kill_quota",
+      "minSurvivalSeconds": 300,
+      "maxSurvivalSeconds": 600,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 25,
+      "rewardId": "stage_woods_main",
+      "weight": 25,
+      "enabled": true
+    },
+    {
+      "id": "elite_hunt_woods",
+      "title": "精英猎手",
+      "description": "击败 2 个精英敌人",
+      "type": "elite_hunt",
+      "minSurvivalSeconds": 300,
+      "maxSurvivalSeconds": 600,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 2,
+      "rewardId": "stage_woods_main",
+      "weight": 20,
+      "enabled": true
+    },
+    {
+      "id": "event_complete_woods",
+      "title": "星象响应",
+      "description": "完成一次本阶段随机事件",
+      "type": "event_complete",
+      "minSurvivalSeconds": 360,
+      "maxSurvivalSeconds": 600,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 1,
+      "rewardId": "stage_woods_bonus",
+      "weight": 15,
+      "requiresEvent": true,
+      "enabled": true
+    },
+    {
+      "id": "kill_quota_tide",
+      "title": "清理威胁",
+      "description": "阶段内击杀 40 个普通敌人",
+      "type": "kill_quota",
+      "minSurvivalSeconds": 600,
+      "maxSurvivalSeconds": 900,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 40,
+      "rewardId": "stage_tide_main",
+      "weight": 25,
+      "enabled": true
+    },
+    {
+      "id": "fusion_create_tide",
+      "title": "星辉共鸣",
+      "description": "本阶段完成一次合法融合",
+      "type": "fusion_create",
+      "minSurvivalSeconds": 600,
+      "maxSurvivalSeconds": 900,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 1,
+      "rewardId": "stage_tide_bonus",
+      "weight": 15,
+      "requiresFusionPath": true,
+      "enabled": true
+    },
+    {
+      "id": "collect_stardust_tide",
+      "title": "星屑收集",
+      "description": "本阶段拾取 25 个星屑",
+      "type": "collect_stardust",
+      "minSurvivalSeconds": 600,
+      "maxSurvivalSeconds": 900,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 25,
+      "rewardId": "stage_tide_main",
+      "weight": 20,
+      "enabled": true
+    },
+    {
+      "id": "kill_quota_moon",
+      "title": "清理威胁",
+      "description": "阶段内击杀 55 个普通敌人",
+      "type": "kill_quota",
+      "minSurvivalSeconds": 900,
+      "maxSurvivalSeconds": 1200,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 55,
+      "rewardId": "stage_moon_main",
+      "weight": 25,
+      "enabled": true
+    },
+    {
+      "id": "elite_hunt_moon",
+      "title": "精英猎手",
+      "description": "击败 4 个精英敌人",
+      "type": "elite_hunt",
+      "minSurvivalSeconds": 900,
+      "maxSurvivalSeconds": 1200,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 4,
+      "rewardId": "stage_moon_main",
+      "weight": 20,
+      "enabled": true
+    },
+    {
+      "id": "kill_quota_trial",
+      "title": "清理威胁",
+      "description": "阶段内击杀 70 个普通敌人",
+      "type": "kill_quota",
+      "minSurvivalSeconds": 1200,
+      "maxSurvivalSeconds": 1500,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 70,
+      "rewardId": "stage_trial_main",
+      "weight": 25,
+      "enabled": true
+    },
+    {
+      "id": "boss_survive_trial",
+      "title": "Boss 围猎",
+      "description": "击败本阶段 Boss",
+      "type": "boss_survive",
+      "minSurvivalSeconds": 1200,
+      "maxSurvivalSeconds": 1500,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 1,
+      "rewardId": "stage_trial_main",
+      "weight": 20,
+      "requiresBoss": true,
+      "enabled": true
+    },
+    {
+      "id": "kill_quota_endless",
+      "title": "清理威胁",
+      "description": "阶段内击杀 90 个普通敌人",
+      "type": "kill_quota",
+      "minSurvivalSeconds": 1500,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 90,
+      "rewardId": "stage_endless_main",
+      "weight": 25,
+      "enabled": true
+    },
+    {
+      "id": "collect_stardust_endless",
+      "title": "星屑收集",
+      "description": "本阶段拾取 50 个星屑",
+      "type": "collect_stardust",
+      "minSurvivalSeconds": 1500,
+      "difficultyMask": [
+        "simple",
+        "hard",
+        "hell"
+      ],
+      "targetValue": 50,
+      "rewardId": "stage_endless_main",
+      "weight": 20,
+      "enabled": true
+    }
+  ]
+}

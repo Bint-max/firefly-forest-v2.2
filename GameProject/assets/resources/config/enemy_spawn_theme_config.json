@@ -1,0 +1,44 @@
+[
+  {
+    "id": "opening",
+    "startSeconds": 0,
+    "endSeconds": 120,
+    "enemyWeights": {
+      "chaser": 70,
+      "runner": 30,
+      "brute": 0
+    },
+    "spawnRate": 1.0,
+    "eliteChance": 0,
+    "targetCountMultiplier": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "mid_game",
+    "startSeconds": 120,
+    "endSeconds": 600,
+    "enemyWeights": {
+      "chaser": 55,
+      "runner": 35,
+      "brute": 10
+    },
+    "spawnRate": 1.2,
+    "eliteChance": 0.05,
+    "targetCountMultiplier": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "late_game",
+    "startSeconds": 600,
+    "endSeconds": null,
+    "enemyWeights": {
+      "chaser": 45,
+      "runner": 35,
+      "brute": 20
+    },
+    "spawnRate": 1.5,
+    "eliteChance": 0.1,
+    "targetCountMultiplier": 1.0,
+    "enabled": true
+  }
+]

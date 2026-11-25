@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "rewards": {
+    "stage_opening_main": {
+      "id": "stage_opening_main",
+      "title": "萤火初醒奖励",
+      "rewards": [
+        {
+          "currencyId": "dust",
+          "amount": 8
+        },
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 2
+        }
+      ]
+    },
+    "stage_woods_main": {
+      "id": "stage_woods_main",
+      "title": "软糖林地奖励",
+      "rewards": [
+        {
+          "currencyId": "dust",
+          "amount": 15
+        },
+        {
+          "currencyId": "voucher",
+          "amount": 1
+        },
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 3
+        }
+      ]
+    },
+    "stage_woods_bonus": {
+      "id": "stage_woods_bonus",
+      "title": "星象响应奖励",
+      "rewards": [
+        {
+          "currencyId": "dust",
+          "amount": 10
+        },
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 2
+        }
+      ]
+    },
+    "stage_tide_main": {
+      "id": "stage_tide_main",
+      "title": "星潮涌动奖励",
+      "rewards": [
+        {
+          "currencyId": "dust",
+          "amount": 25
+        },
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 5
+        }
+      ]
+    },
+    "stage_tide_bonus": {
+      "id": "stage_tide_bonus",
+      "title": "星辉共鸣奖励",
+      "rewards": [
+        {
+          "currencyId": "dust",
+          "amount": 15
+        },
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 4
+        }
+      ]
+    },
+    "stage_moon_main": {
+      "id": "stage_moon_main",
+      "title": "月影深林奖励",
+      "rewards": [
+        {
+          "currencyId": "dust",
+          "amount": 35
+        },
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 6
+        }
+      ]
+    },
+    "stage_trial_main": {
+      "id": "stage_trial_main",
+      "title": "星火试炼奖励",
+      "rewards": [
+        {
+          "currencyId": "dust",
+          "amount": 50
+        },
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 8
+        }
+      ]
+    },
+    "stage_endless_main": {
+      "id": "stage_endless_main",
+      "title": "无尽回响奖励",
+      "rewards": [
+        {
+          "currencyId": "dust",
+          "amount": 60
+        },
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 10
+        }
+      ],
+      "bonusByDifficulty": {
+        "hell": [
+          {
+            "currencyId": "fireflyCrystal",
+            "amount": 3
+          }
+        ]
+      }
+    },
+    "daily_task_reward": {
+      "id": "daily_task_reward",
+      "title": "每日任务奖励",
+      "rewards": [
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 5
+        }
+      ]
+    },
+    "achievement_reward": {
+      "id": "achievement_reward",
+      "title": "成就奖励",
+      "rewards": [
+        {
+          "currencyId": "fireflyCrystal",
+          "amount": 10
+        }
+      ]
+    }
+  }
+}

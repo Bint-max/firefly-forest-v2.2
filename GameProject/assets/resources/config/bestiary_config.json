@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "entries": [
+    {
+      "id": "codex_skill_starlight",
+      "title": "星辉弹",
+      "description": "开局自动攻击技能",
+      "category": "skill",
+      "unlockCondition": {
+        "type": "have_skill",
+        "targetId": "starlight"
+      },
+      "enabled": true
+    },
+    {
+      "id": "codex_fusion_sample",
+      "title": "极光星环",
+      "description": "示例融合技能",
+      "category": "fusion",
+      "unlockCondition": {
+        "type": "have_fusion",
+        "targetId": "fusion_sample"
+      },
+      "enabled": true
+    },
+    {
+      "id": "codex_boss_1",
+      "title": "糖霜巨像",
+      "description": "首个 Boss",
+      "category": "boss",
+      "unlockCondition": {
+        "type": "defeat_boss",
+        "targetId": "boss_1"
+      },
+      "enabled": true
+    },
+    {
+      "id": "codex_boss_2",
+      "title": "萤火女王",
+      "description": "森林守护者",
+      "category": "boss",
+      "unlockCondition": {
+        "type": "defeat_boss",
+        "targetId": "boss_2"
+      },
+      "enabled": true
+    },
+    {
+      "id": "codex_boss_3",
+      "title": "星潮吞噬者",
+      "description": "后期 Boss",
+      "category": "boss",
+      "unlockCondition": {
+        "type": "defeat_boss",
+        "targetId": "boss_3"
+      },
+      "enabled": true
+    }
+  ]
+}

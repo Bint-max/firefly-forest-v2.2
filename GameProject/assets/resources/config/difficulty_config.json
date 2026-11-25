@@ -1,0 +1,47 @@
+{
+  "simple": {
+    "id": "simple",
+    "name": "简单",
+    "enemyHpMultiplier": 0.85,
+    "enemyDamageMultiplier": 0.8,
+    "enemySpeedMultiplier": 0.92,
+    "spawnRateMultiplier": 0.9,
+    "targetCountMultiplier": 0.85,
+    "bossHpMultiplier": 0.8,
+    "bossMinions": 4,
+    "bossPhases": 1,
+    "arenaRadius": 330,
+    "rewardMultiplier": 1,
+    "enabled": true
+  },
+  "hard": {
+    "id": "hard",
+    "name": "困难",
+    "enemyHpMultiplier": 1.2,
+    "enemyDamageMultiplier": 1.15,
+    "enemySpeedMultiplier": 1.05,
+    "spawnRateMultiplier": 1.1,
+    "targetCountMultiplier": 1.1,
+    "bossHpMultiplier": 1.35,
+    "bossMinions": 8,
+    "bossPhases": 2,
+    "arenaRadius": 280,
+    "rewardMultiplier": 1.2,
+    "enabled": true
+  },
+  "hell": {
+    "id": "hell",
+    "name": "炼狱",
+    "enemyHpMultiplier": 1.55,
+    "enemyDamageMultiplier": 1.45,
+    "enemySpeedMultiplier": 1.12,
+    "spawnRateMultiplier": 1.22,
+    "targetCountMultiplier": 1.2,
+    "bossHpMultiplier": 1.75,
+    "bossMinions": 12,
+    "bossPhases": 3,
+    "arenaRadius": 230,
+    "rewardMultiplier": 1.4,
+    "enabled": true
+  }
+}

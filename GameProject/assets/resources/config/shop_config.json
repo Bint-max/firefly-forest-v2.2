@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "shopIntervalSeconds": 150,
+  "firstShopSeconds": 150,
+  "maxVouchers": 3,
+  "items": [
+    {
+      "id": "shop_heal_soup",
+      "title": "温热果汤",
+      "description": "恢复 30 生命；满血不可购买",
+      "currency": "dust",
+      "price": 25,
+      "type": "heal",
+      "value": 30,
+      "maxStacks": 1,
+      "enabled": true
+    },
+    {
+      "id": "shop_xp_jar",
+      "title": "经验罐",
+      "description": "获得 20 XP",
+      "currency": "dust",
+      "price": 30,
+      "type": "xp",
+      "value": 20,
+      "maxStacks": 1,
+      "enabled": true
+    },
+    {
+      "id": "shop_wind_boots",
+      "title": "风铃靴",
+      "description": "至下一商店前移速 +10%",
+      "currency": "dust",
+      "price": 25,
+      "type": "temp_stat",
+      "value": {
+        "stat": "moveSpeed",
+        "operation": "multiply",
+        "value": 1.1
+      },
+      "maxStacks": 1,
+      "enabled": true
+    },
+    {
+      "id": "shop_bark_charm",
+      "title": "树皮护符",
+      "description": "获得 20 护盾",
+      "currency": "voucher",
+      "price": 1,
+      "type": "shield",
+      "value": 20,
+      "maxStacks": 1,
+      "enabled": true
+    },
+    {
+      "id": "shop_moon_whetstone",
+      "title": "月火磨刀石",
+      "description": "至下一商店前伤害 +10%",
+      "currency": "voucher",
+      "price": 1,
+      "type": "temp_stat",
+      "value": {
+        "stat": "damage",
+        "operation": "multiply",
+        "value": 1.1
+      },
+      "maxStacks": 1,
+      "enabled": true
+    }
+  ]
+}

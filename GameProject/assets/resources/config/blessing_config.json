@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 1,
+  "gameplayVersion": "2.2.0",
+  "configRevision": 1,
+  "blessings": [
+    {
+      "id": "blessing_vitality",
+      "branch": "vitality",
+      "title": "生命之芽",
+      "description": "最大生命 +3/级",
+      "maxLevel": 5,
+      "levels": [
+        {
+          "level": 1,
+          "cost": 10,
+          "effect": {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 3
+          }
+        },
+        {
+          "level": 2,
+          "cost": 15,
+          "effect": {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 3
+          }
+        },
+        {
+          "level": 3,
+          "cost": 22,
+          "effect": {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 3
+          }
+        },
+        {
+          "level": 4,
+          "cost": 30,
+          "effect": {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 3
+          }
+        },
+        {
+          "level": 5,
+          "cost": 40,
+          "effect": {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 3
+          }
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "blessing_swift",
+      "branch": "swift",
+      "title": "轻风步伐",
+      "description": "移速 +1%/级",
+      "maxLevel": 5,
+      "levels": [
+        {
+          "level": 1,
+          "cost": 10,
+          "effect": {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        },
+        {
+          "level": 2,
+          "cost": 15,
+          "effect": {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        },
+        {
+          "level": 3,
+          "cost": 22,
+          "effect": {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        },
+        {
+          "level": 4,
+          "cost": 30,
+          "effect": {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        },
+        {
+          "level": 5,
+          "cost": 40,
+          "effect": {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "blessing_damage",
+      "branch": "damage",
+      "title": "星辉回响",
+      "description": "基础技能伤害 +1%/级",
+      "maxLevel": 5,
+      "levels": [
+        {
+          "level": 1,
+          "cost": 10,
+          "effect": {
+            "stat": "damage",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        },
+        {
+          "level": 2,
+          "cost": 15,
+          "effect": {
+            "stat": "damage",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        },
+        {
+          "level": 3,
+          "cost": 22,
+          "effect": {
+            "stat": "damage",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        },
+        {
+          "level": 4,
+          "cost": 30,
+          "effect": {
+            "stat": "damage",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        },
+        {
+          "level": 5,
+          "cost": 40,
+          "effect": {
+            "stat": "damage",
+            "operation": "multiply",
+            "value": 1.01
+          }
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "blessing_pickup",
+      "branch": "pickup",
+      "title": "丰饶萤火",
+      "description": "经验拾取半径 +2%/级",
+      "maxLevel": 5,
+      "levels": [
+        {
+          "level": 1,
+          "cost": 10,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        },
+        {
+          "level": 2,
+          "cost": 15,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        },
+        {
+          "level": 3,
+          "cost": 22,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        },
+        {
+          "level": 4,
+          "cost": 30,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        },
+        {
+          "level": 5,
+          "cost": 40,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "blessing_shield",
+      "branch": "shield",
+      "title": "坚韧树皮",
+      "description": "护盾获得量 +2%/级",
+      "maxLevel": 5,
+      "levels": [
+        {
+          "level": 1,
+          "cost": 10,
+          "effect": {
+            "stat": "shield",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        },
+        {
+          "level": 2,
+          "cost": 15,
+          "effect": {
+            "stat": "shield",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        },
+        {
+          "level": 3,
+          "cost": 22,
+          "effect": {
+            "stat": "shield",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        },
+        {
+          "level": 4,
+          "cost": 30,
+          "effect": {
+            "stat": "shield",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        },
+        {
+          "level": 5,
+          "cost": 40,
+          "effect": {
+            "stat": "shield",
+            "operation": "multiply",
+            "value": 1.02
+          }
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "blessing_dust",
+      "branch": "dust",
+      "title": "星屑祝福",
+      "description": "星屑获得 +2%/级",
+      "maxLevel": 5,
+      "levels": [
+        {
+          "level": 1,
+          "cost": 10,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1
+          }
+        },
+        {
+          "level": 2,
+          "cost": 15,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1
+          }
+        },
+        {
+          "level": 3,
+          "cost": 22,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1
+          }
+        },
+        {
+          "level": 4,
+          "cost": 30,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1
+          }
+        },
+        {
+          "level": 5,
+          "cost": 40,
+          "effect": {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1
+          }
+        }
+      ],
+      "enabled": true
+    }
+  ]
+}
