@@ -48,16 +48,23 @@ export interface XpLevelEntry {
 
 /** 经验曲线配置 */
 export interface XpCurveConfig {
-    formula: {
-        /** 公式类型，目前支持 'polynomial' */
-        type: "polynomial";
-        /** 等级系数 */
-        coefficient: number;
-        /** 幂次 */
-        power: number;
-        /** 额外偏移 */
-        offset: number;
-    };
+    formula:
+        | {
+              /** 旧版通用多项式曲线，继续支持以兼容已保存的配置。 */
+              type: "polynomial";
+              coefficient: number;
+              power: number;
+              offset: number;
+          }
+        | {
+              /** V2.2 玩法曲线，等级参数使用当前等级。 */
+              type: "v22";
+              base: number;
+              linear: number;
+              coefficient: number;
+              power: number;
+              minimum: number;
+          };
     /** 显式等级表，覆盖公式结果 */
     explicitLevels: XpLevelEntry[];
 }
@@ -305,8 +312,15 @@ export class ConfigLoader {
         const nextLevel = currentLevel + 1;
         const explicit = this.bundle.xpCurve.explicitLevels.find((e) => e.level === nextLevel);
         if (explicit) return explicit.xpRequired;
-        const { coefficient, power, offset } = this.bundle.xpCurve.formula;
-        return Math.floor(coefficient * Math.pow(nextLevel, power) + offset);
+        const formula = this.bundle.xpCurve.formula;
+        if (formula.type === "v22") {
+            const levelOffset = Math.max(0, currentLevel - 1);
+            return Math.max(
+                formula.minimum,
+                Math.ceil(formula.base + formula.linear * levelOffset + formula.coefficient * Math.pow(levelOffset, formula.power))
+            );
+        }
+        return Math.floor(formula.coefficient * Math.pow(nextLevel, formula.power) + formula.offset);
     }
 
     /**
@@ -440,7 +454,7 @@ export class ConfigLoader {
                 basePickupRadius: 340,
             }),
             xpCurve: this.requireObject(bundle.xpCurve, "xpCurve", {
-                formula: { type: "polynomial" as const, coefficient: 8, power: 1.35, offset: 0 },
+                formula: { type: "v22" as const, base: 6, linear: 3.5, coefficient: 0.22, power: 1.45, minimum: 8 },
                 explicitLevels: [{ level: 2, xpRequired: 8 }],
             }),
             enemies: bundle.enemies ?? {},
@@ -513,10 +527,29 @@ export class ConfigLoader {
         if (!config.explicitLevels.some((e) => e.level === 2)) {
             this.errors.push({ file: "xpCurve", message: "missing Lv2 explicit entry; Lv1 first upgrade must be 8 XP" });
         }
+        const seenLevels = new Set<number>();
         for (const entry of config.explicitLevels) {
-            if (entry.xpRequired <= 0) {
+            if (!Number.isInteger(entry.level) || entry.level < 2) {
+                this.errors.push({ file: "xpCurve", message: "explicit level must be an integer >= 2" });
+            }
+            if (!Number.isFinite(entry.xpRequired) || entry.xpRequired <= 0) {
                 this.errors.push({ file: "xpCurve", message: "level " + entry.level + " xpRequired must be positive" });
             }
+            if (seenLevels.has(entry.level)) {
+                this.errors.push({ file: "xpCurve", message: "duplicate explicit level: " + entry.level });
+            }
+            seenLevels.add(entry.level);
+        }
+
+        const formula = config.formula;
+        const parameters = formula.type === "v22"
+            ? [formula.base, formula.linear, formula.coefficient, formula.power, formula.minimum]
+            : [formula.coefficient, formula.power, formula.offset];
+        if (parameters.some((value) => !Number.isFinite(value))) {
+            this.errors.push({ file: "xpCurve", message: "formula parameters must be finite numbers" });
+        }
+        if (formula.type === "v22" && (formula.power <= 0 || formula.minimum <= 0)) {
+            this.errors.push({ file: "xpCurve", message: "V2.2 power and minimum must be positive" });
         }
     }
 

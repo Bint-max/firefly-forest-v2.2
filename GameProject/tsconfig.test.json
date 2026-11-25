@@ -7,7 +7,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "outDir": "./tests/dist",
+    "outDir": "./.test-output",
     "rootDir": "./assets/scripts",
     "types": ["node"]
   },
@@ -16,7 +16,7 @@
     "./assets/scripts/game/**/*.ts"
   ],
   "exclude": [
-    "./tests/dist",
+    "./.test-output",
     "./build"
   ]
 }

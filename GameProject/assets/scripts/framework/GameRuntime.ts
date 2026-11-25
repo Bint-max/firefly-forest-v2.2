@@ -20,6 +20,8 @@ export class GameRuntime {
     readonly stats: CombatStatService;
     readonly rewards = new RewardTransaction();
     readonly rng: SeededRandom;
+    private unsubscribeRunState: (() => void) | null = null;
+    private destroyed = false;
 
     private baseStats: Partial<Record<StatKey, number>> = {
         maxHp: 100,
@@ -41,6 +43,7 @@ export class GameRuntime {
      * 开始一局游戏。
      */
     startRun(config: RunStartConfig): void {
+        if (this.destroyed) throw new Error('[GameRuntime] cannot start after destroy');
         this.flow.startRun(config);
     }
 
@@ -48,6 +51,7 @@ export class GameRuntime {
      * 每帧更新。
      */
     update(deltaMs: number): void {
+        if (this.destroyed) return;
         this.clock.update(deltaMs);
         this.stats.removeExpired(this.clock.effectiveTimeMs);
         this.modals.consumeNext(this.clock.effectiveTimeMs);
@@ -57,6 +61,7 @@ export class GameRuntime {
      * 暂停有效时间和流程。
      */
     pause(reason: Parameters<RunClock['pause']>[0]): void {
+        if (this.destroyed) return;
         this.flow.pause();
         this.clock.pause(reason);
     }
@@ -65,6 +70,7 @@ export class GameRuntime {
      * 恢复。
      */
     resume(reason: Parameters<RunClock['resume']>[0]): void {
+        if (this.destroyed) return;
         this.flow.resume();
         this.clock.resume(reason);
     }
@@ -73,7 +79,19 @@ export class GameRuntime {
      * 结束本局。
      */
     endRun(reason: 'death' | 'manual'): void {
+        if (this.destroyed) return;
         this.flow.endRun(reason);
+    }
+
+    /**
+     * 释放运行时内部监听。
+     * 外部订阅者仍由调用方负责管理，避免意外清空共享事件总线。
+     */
+    destroy(): void {
+        if (this.destroyed) return;
+        this.unsubscribeRunState?.();
+        this.unsubscribeRunState = null;
+        this.destroyed = true;
     }
 
     /**
@@ -95,7 +113,7 @@ export class GameRuntime {
 
     private bindEvents(): void {
         // 当流程进入非 running 状态时冻结有效时间
-        this.bus.on('run_state_changed', (event) => {
+        this.unsubscribeRunState = this.bus.on('run_state_changed', (event) => {
             const payload = event.payload as { current: string; previous: string } | undefined;
             if (!payload) return;
             if (payload.current !== 'running' && payload.previous === 'running') {

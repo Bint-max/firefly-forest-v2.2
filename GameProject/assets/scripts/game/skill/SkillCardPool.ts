@@ -47,7 +47,7 @@ export class SkillCardPool {
     /**
      * 生成三张升级卡。
      */
-    drawThree(state: SkillPoolState): SkillCard[] {
+    drawThree(state: SkillPoolState, allowSupplyFallback = true): SkillCard[] {
         const candidates: SkillCard[] = [];
         const usedIds = new Set<string>();
 
@@ -70,7 +70,7 @@ export class SkillCardPool {
         }
 
         // 3. 候选不足时用补给卡兜底
-        while (candidates.length < 3) {
+        while (allowSupplyFallback && candidates.length < 3) {
             const supply = this.createSupplyCard();
             if (!usedIds.has(supply.id)) {
                 candidates.push(supply);

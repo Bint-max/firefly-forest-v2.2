@@ -1,19 +1,13 @@
 {
   "formula": {
-    "type": "polynomial",
-    "coefficient": 8,
-    "power": 1.35,
-    "offset": 0
+    "type": "v22",
+    "base": 6,
+    "linear": 3.5,
+    "coefficient": 0.22,
+    "power": 1.45,
+    "minimum": 8
   },
   "explicitLevels": [
-    { "level": 2, "xpRequired": 8 },
-    { "level": 3, "xpRequired": 18 },
-    { "level": 4, "xpRequired": 32 },
-    { "level": 5, "xpRequired": 50 },
-    { "level": 6, "xpRequired": 72 },
-    { "level": 7, "xpRequired": 98 },
-    { "level": 8, "xpRequired": 128 },
-    { "level": 9, "xpRequired": 162 },
-    { "level": 10, "xpRequired": 200 }
+    { "level": 2, "xpRequired": 8 }
   ]
 }

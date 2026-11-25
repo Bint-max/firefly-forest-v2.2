@@ -1,12 +1,12 @@
 {
   "name": "firefly-v22",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "萤火软糖森林 V2.2",
   "devDependencies": {
     "@types/node": "^22.9.0",
     "typescript": "^5.6.3"
   },
   "scripts": {
-    "test": "tsc -p tsconfig.test.json && node tests/dist/framework/__tests__/run-tests.js"
+    "test": "tsc -p tsconfig.test.json && node .test-output/framework/__tests__/run-tests.js"
   }
 }

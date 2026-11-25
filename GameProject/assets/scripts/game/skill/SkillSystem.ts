@@ -31,6 +31,8 @@ export interface OwnedFusion {
  * - 同步属性贡献到 CombatStatService。
  */
 export class SkillSystem {
+    private supplyVoucherCount = 0;
+    private static readonly MAX_SUPPLY_VOUCHERS = 3;
     private readonly pool: SkillCardPool;
     private readonly fusionTx: FusionTransaction;
     private readonly state: {
@@ -152,7 +154,50 @@ export class SkillSystem {
      * 生成三张升级候选卡。
      */
     drawCards(): SkillCard[] {
-        return this.pool.drawThree(this.state);
+        return this.pool.drawThree(this.state, this.supplyVoucherCount < SkillSystem.MAX_SUPPLY_VOUCHERS);
+    }
+
+    getSupplyVoucherCount(): number {
+        return this.supplyVoucherCount;
+    }
+
+    resetSupplyVouchers(): void {
+        this.supplyVoucherCount = 0;
+    }
+
+    /** 提交一张候选卡，提交时重新校验技能与融合状态。 */
+    submitCard(card: SkillCard): boolean {
+        let success = false;
+        if (card.type === 'new-skill' || card.type === 'upgrade-skill') {
+            const id = card.skillId;
+            if (!id) return false;
+            const current = this.state.baseSkills.get(id) ?? 0;
+            const cfg = this.baseConfig[id];
+            if (!cfg || this.state.retiredSkills.has(id) || current >= cfg.levels.length) return false;
+            if (card.type === 'new-skill' && current !== 0) return false;
+            if (card.type === 'upgrade-skill' && (current === 0 || current + 1 !== card.levelAfter)) return false;
+            success = this.addBaseSkill(id);
+        } else if (card.type === 'new-fusion') {
+            if (!card.fusionId || this.state.fusionSkills.has(card.fusionId)) return false;
+            success = this.fuse(card.fusionId).success;
+        } else if (card.type === 'upgrade-fusion') {
+            if (!card.fusionId || (this.state.fusionSkills.get(card.fusionId) ?? 0) + 1 !== card.levelAfter) return false;
+            success = this.upgradeFusion(card.fusionId);
+        } else if (card.type === 'supply') {
+            if (this.supplyVoucherCount >= SkillSystem.MAX_SUPPLY_VOUCHERS) return false;
+            this.supplyVoucherCount += 1;
+            success = true;
+            this.bus.emit({
+                eventId: `supply-picked-${card.id}`,
+                runId: '',
+                effectiveTimeMs: 0,
+                sourceId: 'SkillSystem',
+                type: 'supply_picked',
+                payload: { cardId: card.id, amount: 1, balance: this.supplyVoucherCount },
+            });
+        }
+        if (success) this.pool.recordSelection(card, this.state);
+        return success;
     }
 
     /**

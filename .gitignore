@@ -3,6 +3,7 @@ GameProject/node_modules/
 
 # Generated test output
 GameProject/tests/dist/
+GameProject/.test-output/
 
 # Cocos Creator generated/cache output
 GameProject/build/

@@ -245,12 +245,20 @@ export class ShopController {
                 payload: { amount: item.value as number },
             });
         } else if (item.type === "xp") {
-            this.rewards.submit({
-                transactionId: "shop-xp-" + item.id,
-                idempotencyKey: "shop-xp-" + item.id,
-                sourceType: "shop",
-                sourceId: item.id,
-                rewards: [{ currencyId: "xp", amount: item.value as number }],
+            const cycle = this.state?.cycle ?? this.cycle;
+            this.bus.emit({
+                eventId: `xp-request-shop-${cycle}-${item.id}`,
+                runId: '',
+                effectiveTimeMs: this.state?.openedAt ?? 0,
+                sourceId: 'ShopController',
+                type: 'xp_requested',
+                payload: {
+                    amount: item.value as number,
+                    sourceType: 'shop',
+                    sourceId: item.id,
+                    idempotencyKey: `shop-xp-${cycle}-${item.id}`,
+                    cycle,
+                },
             });
         } else if (item.type === "shield") {
             this.stats.addContribution({

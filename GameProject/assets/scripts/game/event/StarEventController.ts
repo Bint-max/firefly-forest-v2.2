@@ -1,6 +1,6 @@
 import { EventBus } from '../../framework/EventBus';
 import { SeededRandom } from '../../framework/SeededRandom';
-import { DomainEvent, ModalRequest, PauseReason } from '../../framework/types';
+import { DomainEvent, PauseReason } from '../../framework/types';
 import { StarEventConfig } from '../../framework/config/ConfigLoader';
 
 export type StarEventPhase = 'idle' | 'charging' | 'warning' | 'running' | 'cooldown';
@@ -21,6 +21,9 @@ export interface StarEventRuntimeState {
     /** 待触发队列（当模态冲突时） */
     pendingEventId?: string;
     pendingTriggerMs?: number;
+    instanceId?: string;
+    /** 当前预警尚需经过的有效时长 */
+    warningRemainingMs?: number;
 }
 
 export interface StarEventControllerConfig {
@@ -51,6 +54,13 @@ export class StarEventController {
     private frozenReasons = new Set<PauseReason>();
     private activeModals = new Map<string, PauseReason>();
     private unsubscribe: (() => void) | null = null;
+    private static nextControllerId = 1;
+    private readonly controllerId = StarEventController.nextControllerId++;
+    private sequence = 0;
+    private nowMs = 0;
+    private stopped = false;
+    private bosses = new Set<number>();
+    private completedBosses = new Set<number>();
 
     constructor(
         private readonly bus: EventBus,
@@ -73,9 +83,14 @@ export class StarEventController {
      * 重置控制器。
      */
     reset(): void {
+        this.cancelEvent(this.nowMs);
         this.state = { phase: 'idle', charge: 0, overcharge: 0 };
         this.frozenReasons.clear();
         this.activeModals.clear();
+        this.bosses.clear();
+        this.completedBosses.clear();
+        this.nowMs = 0;
+        this.stopped = true;
         if (this.unsubscribe) {
             this.unsubscribe();
             this.unsubscribe = null;
@@ -87,7 +102,12 @@ export class StarEventController {
      */
     start(): void {
         this.reset();
+        this.stopped = false;
         this.bindEvents();
+    }
+
+    destroy(): void {
+        this.reset();
     }
 
     /**
@@ -96,25 +116,46 @@ export class StarEventController {
      * @param dtMs 本帧有效推进时间（毫秒）
      */
     update(effectiveTimeMs: number, dtMs: number): void {
-        if (this.isFrozen()) return;
-
-        // 生存充能（仅 06:00 后）
-        const chargeStartMs = this.rules.survivalChargeStartSeconds * 1000;
-        if (effectiveTimeMs >= chargeStartMs) {
-            const previous = this.state.charge;
-            this.addCharge(this.rules.survivalChargePerSecond * (dtMs / 1000), effectiveTimeMs);
+        if (this.stopped || !Number.isFinite(effectiveTimeMs) || effectiveTimeMs < this.nowMs) return;
+        const previousNowMs = this.nowMs;
+        const elapsedMs = effectiveTimeMs - previousNowMs;
+        this.nowMs = effectiveTimeMs;
+        if (this.isFrozen()) {
+            if (this.state.phase === 'warning' && this.state.eventStartMs !== undefined) {
+                this.state.eventStartMs += elapsedMs;
+                if (this.state.eventEndMs !== undefined) this.state.eventEndMs += elapsedMs;
+            } else if (this.state.phase === 'running' && this.state.eventEndMs !== undefined) {
+                this.state.eventEndMs += elapsedMs;
+            }
+        } else if (this.state.phase === 'warning' && this.state.warningRemainingMs !== undefined) {
+            this.state.warningRemainingMs = Math.max(0, this.state.warningRemainingMs - elapsedMs);
+        }
+        this.checkCooldownEnd(effectiveTimeMs);
+        this.checkEventEnd(effectiveTimeMs);
+        this.checkPendingExpiry(effectiveTimeMs);
+        if (this.state.phase === 'warning' && !this.isFrozen()
+            && (this.state.warningRemainingMs ?? 0) <= 0
+            && effectiveTimeMs >= this.state.eventStartMs!) {
+            this.state.phase = 'running';
+            this.state.eventStartMs = effectiveTimeMs;
+            this.state.eventEndMs = effectiveTimeMs + this.getEventDuration(this.state.eventId!) * 1000;
+            this.emitEvent('event_start', this.activePayload());
         }
 
+        const chargeStartMs = this.rules.survivalChargeStartSeconds * 1000;
+        if (!this.isFrozen() && effectiveTimeMs >= chargeStartMs && Number.isFinite(dtMs) && dtMs > 0) {
+            const eligibleMs = Math.min(dtMs, elapsedMs);
+            this.addCharge(this.rules.survivalChargePerSecond * eligibleMs / 1000, effectiveTimeMs);
+        }
         this.checkTrigger(effectiveTimeMs);
-        this.checkPendingExpiry(effectiveTimeMs);
-        this.checkEventEnd(effectiveTimeMs);
-        this.checkCooldownEnd(effectiveTimeMs);
     }
 
     /**
      * 手动添加充能。
      */
     addCharge(amount: number, effectiveTimeMs: number): void {
+        if (this.stopped || this.isFrozen() || !Number.isFinite(amount) || amount <= 0) return;
+        if (Number.isFinite(effectiveTimeMs)) this.nowMs = Math.max(this.nowMs, effectiveTimeMs);
         if (this.state.phase === 'cooldown') return;
         if (this.state.phase === 'running') return;
 
@@ -163,8 +204,25 @@ export class StarEventController {
      */
     completeEvent(effectiveTimeMs: number): void {
         if (this.state.phase !== 'running' || !this.state.eventId) return;
-        this.emitEvent('event_completed', { eventId: this.state.eventId });
+        this.nowMs = Math.max(this.nowMs, effectiveTimeMs);
         this.endEvent(effectiveTimeMs);
+    }
+
+    /** 中断不发放结束奖励。 */
+    cancelEvent(effectiveTimeMs: number): void {
+        this.nowMs = Math.max(this.nowMs, effectiveTimeMs);
+        if (this.state.eventId) this.endEvent(effectiveTimeMs, true);
+        this.state.pendingEventId = undefined;
+        this.state.pendingTriggerMs = undefined;
+    }
+
+    private activePayload(): Record<string, unknown> {
+        return {
+            eventId: this.state.eventId,
+            instanceId: this.state.instanceId,
+            eventStartMs: this.state.eventStartMs,
+            eventEndMs: this.state.eventEndMs,
+        };
     }
 
     private bindEvents(): void {
@@ -173,6 +231,25 @@ export class StarEventController {
     }
 
     private handleEvent(event: DomainEvent): void {
+        this.nowMs = Math.max(this.nowMs, event.effectiveTimeMs);
+        if (event.type === 'player_died') {
+            this.stopped = true;
+            this.cancelEvent(this.nowMs);
+            return;
+        }
+        if (event.type === 'boss_spawned') {
+            const payload = event.payload as { uid?: number } | undefined;
+            if (payload?.uid !== undefined) this.bosses.add(payload.uid);
+            return;
+        }
+        if (event.type === 'boss_completed') {
+            const payload = event.payload as { bossUid?: number } | undefined;
+            if (payload?.bossUid !== undefined) this.bosses.delete(payload.bossUid);
+            if (payload?.bossUid !== undefined && this.completedBosses.has(payload.bossUid)) return;
+            if (payload?.bossUid !== undefined) this.completedBosses.add(payload.bossUid);
+            if (!this.isFrozen()) this.addCharge(this.rules.bossKill, this.nowMs);
+            return;
+        }
         if (event.type === 'modal_opened') {
             const payload = event.payload as { modalType?: string; eventId?: string } | undefined;
             const modalType = payload?.modalType;
@@ -181,27 +258,15 @@ export class StarEventController {
             else if (modalType === 'shop') reason = 'shop';
             else if (modalType === 'chest' || modalType === 'boss_reward' || modalType === 'event_selection') reason = 'modal';
 
-            const modalId = event.eventId || payload?.eventId || `modal_${Date.now()}`;
+            const modalId = payload?.eventId ?? event.eventId;
             this.activeModals.set(modalId, reason);
-            this.freeze(reason);
             return;
         }
 
         if (event.type === 'modal_closed') {
             const payload = event.payload as { modalType?: string; eventId?: string } | undefined;
-            const modalId = event.eventId || payload?.eventId;
-            if (modalId && this.activeModals.has(modalId)) {
-                const reason = this.activeModals.get(modalId)!;
-                this.activeModals.delete(modalId);
-                const remainingReasons = Array.from(this.activeModals.values());
-                if (!remainingReasons.includes(reason)) {
-                    this.unfreeze(reason);
-                }
-            } else if (payload?.modalType) {
-                if (payload.modalType === 'levelup') this.unfreeze('levelup');
-                else if (payload.modalType === 'shop') this.unfreeze('shop');
-                else this.unfreeze('modal');
-            }
+            const modalId = payload?.eventId ?? event.eventId;
+            this.activeModals.delete(modalId);
             return;
         }
 
@@ -211,7 +276,8 @@ export class StarEventController {
             case 'enemy_killed': {
                 const payload = event.payload as { elite?: boolean; boss?: boolean } | undefined;
                 if (payload?.boss) {
-                    this.addCharge(this.rules.bossKill, event.effectiveTimeMs);
+                    // BossSystem emits boss_completed as the authoritative boss charge event.
+                    // Ignore the generic kill notification to avoid charging twice.
                 } else if (payload?.elite) {
                     this.addCharge(this.rules.eliteKill, event.effectiveTimeMs);
                 } else {
@@ -234,45 +300,43 @@ export class StarEventController {
         if (this.state.phase !== 'idle' && this.state.phase !== 'charging') return;
         if (this.state.charge < this.rules.triggerThreshold) return;
 
-        const eventId = this.pickLegalEvent(effectiveTimeMs);
+        const eventId = this.state.pendingEventId ?? this.pickLegalEvent(effectiveTimeMs);
         if (!eventId) {
             // 没有合法事件时保留充能，但不触发
             return;
         }
 
-        this.state.charge -= this.rules.triggerThreshold;
+        if (this.isFrozen()) {
+            if (!this.state.pendingEventId) {
+                this.state.pendingEventId = eventId;
+                this.state.pendingTriggerMs = effectiveTimeMs;
+            }
+            return;
+        }
+        this.state.pendingEventId = undefined;
+        this.state.pendingTriggerMs = undefined;
+        this.state.charge = 0;
         this.state.phase = 'warning';
         this.state.eventId = eventId;
+        this.state.instanceId = `star-${this.controllerId}-${++this.sequence}`;
         this.state.eventStartMs = effectiveTimeMs + this.warningMs;
         this.state.eventEndMs = effectiveTimeMs + this.warningMs + this.getEventDuration(eventId) * 1000;
+        this.state.warningRemainingMs = this.warningMs;
 
         this.emitEvent('event_warning', {
+            ...this.activePayload(),
             eventId,
             warningEndMs: this.state.eventStartMs,
             eventEndMs: this.state.eventEndMs,
         });
 
-        // 若存在冲突模态，进入待触发队列
-        const modalOpen = this.isAnyModalOpen();
-        if (modalOpen) {
-            this.state.pendingEventId = eventId;
-            this.state.pendingTriggerMs = effectiveTimeMs;
-            this.state.phase = 'idle';
-        }
     }
 
     private checkPendingExpiry(effectiveTimeMs: number): void {
-        if (!this.state.pendingEventId || !this.state.pendingTriggerMs) return;
+        if (!this.state.pendingEventId || this.state.pendingTriggerMs === undefined) return;
         if (effectiveTimeMs - this.state.pendingTriggerMs > this.pendingMaxHoldMs) {
-            // 超期：重新抽取或取消
-            const replacement = this.pickLegalEvent(effectiveTimeMs);
-            if (replacement && replacement !== this.state.pendingEventId) {
-                this.state.pendingEventId = replacement;
-                this.state.pendingTriggerMs = effectiveTimeMs;
-            } else {
-                this.state.pendingEventId = undefined;
-                this.state.pendingTriggerMs = undefined;
-            }
+            this.state.pendingEventId = undefined;
+            this.state.pendingTriggerMs = undefined;
         }
     }
 
@@ -288,24 +352,29 @@ export class StarEventController {
         if (this.state.cooldownEndMs !== undefined && effectiveTimeMs >= this.state.cooldownEndMs) {
             this.state.phase = 'idle';
             this.state.cooldownEndMs = undefined;
+            this.state.charge = this.state.overcharge;
+            this.state.overcharge = 0;
         }
     }
 
-    private endEvent(effectiveTimeMs: number): void {
-        const eventId = this.state.eventId;
+    private endEvent(effectiveTimeMs: number, cancelled = false): void {
+        const payload = this.activePayload();
         this.state.phase = 'cooldown';
         this.state.cooldownEndMs = effectiveTimeMs + this.rules.cooldownSeconds * 1000;
         this.state.eventId = undefined;
+        this.state.instanceId = undefined;
         this.state.eventStartMs = undefined;
         this.state.eventEndMs = undefined;
+        this.state.warningRemainingMs = undefined;
         this.state.pendingEventId = undefined;
         this.state.pendingTriggerMs = undefined;
-        this.emitEvent('event_end', { eventId, cooldownEndMs: this.state.cooldownEndMs });
+        this.emitEvent('event_end', { ...payload, cancelled, cooldownEndMs: this.state.cooldownEndMs });
+        if (!cancelled) this.emitEvent('event_completed', payload);
     }
 
     private pickLegalEvent(effectiveTimeMs: number): string | null {
         const sec = effectiveTimeMs / 1000;
-        const candidates = this.events.filter((e) => sec >= e.minStartSeconds);
+        const candidates = this.events.filter((e) => sec >= e.minStartSeconds && e.weight > 0);
         if (candidates.length === 0) return null;
         const weights = candidates.map((e) => e.weight);
         return this.rng.pickWeighted(candidates.map((e) => e.id), weights);
@@ -316,19 +385,14 @@ export class StarEventController {
     }
 
     private isFrozen(): boolean {
-        return this.frozenReasons.size > 0;
-    }
-
-    private isAnyModalOpen(): boolean {
-        // 简单实现：通过 frozenReasons 推断模态状态
-        return this.frozenReasons.size > 0;
+        return this.frozenReasons.size > 0 || this.activeModals.size > 0 || this.bosses.size > 0;
     }
 
     private emitEvent(type: string, payload: Record<string, unknown>): void {
         this.bus.emit({
-            eventId: type + '-' + Date.now(),
+            eventId: `${type}-${this.controllerId}-${++this.sequence}`,
             runId: '',
-            effectiveTimeMs: 0,
+            effectiveTimeMs: this.nowMs,
             sourceId: 'StarEventController',
             type,
             payload,

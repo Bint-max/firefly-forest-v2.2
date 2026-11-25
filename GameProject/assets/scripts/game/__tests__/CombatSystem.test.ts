@@ -473,3 +473,48 @@ test('P0-03 EnemySystem updateDrops 接触玩家自动拾取星屑', () => {
     sys.update(0.016, 0, player, 1);
     assertTrue(events.includes('stardust_collected'), '接触玩家后应自动发出 stardust_collected');
 });
+
+test('P0-07 EnemySystem 按事件来源清理敌人并保持活动计数一致', () => {
+    const bus = new EventBus();
+    const sys = new EnemySystem(bus, new SeededRandom(1), TEST_ENEMY_SYSTEM_CONFIG, TEST_ENEMY_CONFIGS, TEST_THEMES, TEST_DIFFICULTY);
+    sys.spawnEventEnemies('chaser', 2, 0, 0, false, 'star-1');
+    sys.spawnEventEnemies('chaser', 1, 0, 0, false, 'star-2');
+    assertEquals(sys.getActiveCount(), 3);
+    assertEquals(sys.removeEventEnemies('star-1'), 2);
+    assertEquals(sys.getActiveCount(), 1);
+    assertEquals(sys.removeEventEnemies('star-1'), 0);
+    assertEquals(sys.getEnemies()[0].sourceId, 'star-2');
+});
+
+test('P0-07 EnemySystem 刷怪倍率最终限制为 4.2', () => {
+    const bus = new EventBus();
+    const fastTheme = [{ ...TEST_THEMES[0], spawnRate: 4.2 }];
+    const sys = new EnemySystem(bus, new SeededRandom(1), TEST_ENEMY_SYSTEM_CONFIG, TEST_ENEMY_CONFIGS, fastTheme, TEST_DIFFICULTY);
+    sys.setSpawnRateMultiplier('star-tide', 1.25);
+    const player = {
+        uid: 1,
+        position: { x: 0, y: 0 },
+        radius: 18,
+        active: true,
+        hp: 100,
+        maxHp: 100,
+        shield: 0,
+        invulnerability: 0,
+    };
+    sys.update(0.2, 0, player, 1);
+    assertEquals(sys.getActiveCount(), 0, '4.2/s 的生成速率在 0.2 秒内不应生成敌人');
+});
+
+test('P0-07 EnemySystem XP 上限合并到距离玩家最近的宝石', () => {
+    const bus = new EventBus();
+    const config = { ...TEST_ENEMY_SYSTEM_CONFIG, maxXpItems: 2 };
+    const sys = new EnemySystem(bus, new SeededRandom(1), config, TEST_ENEMY_CONFIGS, TEST_THEMES, TEST_DIFFICULTY);
+    sys.spawnXpNearPlayer(0, 0, 1);
+    sys.spawnXpNearPlayer(0, 0, 2);
+    const gems = sys.getXpGems() as unknown as Array<{ position: { x: number; y: number }; value: number }>;
+    gems[0].position = { x: 10, y: 0 };
+    gems[1].position = { x: 1000, y: 0 };
+    sys.spawnXpNearPlayer(0, 0, 5);
+    assertEquals(gems[0].value, 6);
+    assertEquals(gems[1].value, 2);
+});

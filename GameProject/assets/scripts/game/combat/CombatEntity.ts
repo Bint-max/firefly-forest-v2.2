@@ -38,6 +38,8 @@ export interface EnemyEntity extends CombatEntity {
     stunTimer: number;
     /** 召唤者 UID，用于预算统计 */
     summonerUid?: number;
+    /** 事件实例来源，用于事件结束时定向清理 */
+    sourceId?: string;
     /** 敌人配置 ID */
     configId: string;
     /** 当前朝向（用于坦克正面减伤） */

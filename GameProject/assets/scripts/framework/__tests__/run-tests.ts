@@ -64,8 +64,11 @@ import '../../game/__tests__/SkillSystem.test';
 import '../../game/__tests__/CombatSystem.test';
 import '../../game/__tests__/StageController.test';
 import '../../game/__tests__/StarEventController.test';
+import '../../game/__tests__/StarEventCombatAdapter.test';
 import '../../game/__tests__/ProgressionController.test';
 import '../../game/__tests__/ShopController.test';
+import '../../game/__tests__/XpSystem.test';
+import '../../game/__tests__/ProjectileSystem.test';
 
 (async () => {
     await runAll();
