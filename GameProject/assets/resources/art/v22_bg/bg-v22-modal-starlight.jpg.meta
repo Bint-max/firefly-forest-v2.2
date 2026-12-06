@@ -2,7 +2,7 @@
   "ver": "1.0.27",
   "importer": "image",
   "imported": true,
-  "uuid": "706693d5-e48a-4553-a419-a3c38b950e32",
+  "uuid": "2ed26192-3387-4a58-9705-7356a1e2b5b0",
   "files": [
     ".jpg",
     ".json"
@@ -10,8 +10,8 @@
   "subMetas": {
     "6c48a": {
       "importer": "texture",
-      "uuid": "706693d5-e48a-4553-a419-a3c38b950e32@6c48a",
-      "displayName": "pink-pause-background",
+      "uuid": "2ed26192-3387-4a58-9705-7356a1e2b5b0@6c48a",
+      "displayName": "bg-v22-modal-starlight",
       "id": "6c48a",
       "name": "texture",
       "userData": {
@@ -22,7 +22,7 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "706693d5-e48a-4553-a419-a3c38b950e32",
+        "imageUuidOrDatabaseUri": "2ed26192-3387-4a58-9705-7356a1e2b5b0",
         "visible": false
       },
       "ver": "1.0.22",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": false,
-    "redirect": "706693d5-e48a-4553-a419-a3c38b950e32@6c48a"
+    "redirect": "2ed26192-3387-4a58-9705-7356a1e2b5b0@6c48a"
   }
 }

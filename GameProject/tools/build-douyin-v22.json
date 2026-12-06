@@ -1,0 +1,39 @@
+{
+  "name": "firefly-v22",
+  "platform": "bytedance-mini-game",
+  "engineModulesConfigKey": "defaultConfig",
+  "buildPath": "project://build",
+  "outputName": "bytedance-mini-game",
+  "debug": false,
+  "sourceMaps": false,
+  "md5Cache": false,
+  "skipCompressTexture": false,
+  "packAutoAtlas": true,
+  "inlineEnum": true,
+  "experimentalEraseModules": true,
+  "nativeCodeBundleMode": "wasm",
+  "mainBundleCompressionType": "merge_dep",
+  "mainBundleIsRemote": false,
+  "overwriteProjectSettings": {
+    "includeModules": {
+      "physics": "off",
+      "physics-2d": "off",
+      "gfx-webgl2": "off"
+    }
+  },
+  "startScene": "c616f7b7-5f8d-4f03-8a4a-9625e59b0714",
+  "scenes": [
+    {
+      "url": "db://assets/scene/M0.scene",
+      "uuid": "c616f7b7-5f8d-4f03-8a4a-9625e59b0714"
+    }
+  ],
+  "packages": {
+    "bytedance-mini-game": {
+      "appid": "tte66490d9781986d102",
+      "orientation": "landscape",
+      "separateEngine": true,
+      "devToolsLaunchMethod": "lite"
+    }
+  }
+}

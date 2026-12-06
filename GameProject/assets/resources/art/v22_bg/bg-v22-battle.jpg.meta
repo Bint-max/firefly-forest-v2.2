@@ -2,7 +2,7 @@
   "ver": "1.0.27",
   "importer": "image",
   "imported": true,
-  "uuid": "231322ee-e390-4443-b922-cb5eaf043c8d",
+  "uuid": "4288738b-3a92-46b0-a691-3d60f9a1e0c4",
   "files": [
     ".jpg",
     ".json"
@@ -10,8 +10,8 @@
   "subMetas": {
     "6c48a": {
       "importer": "texture",
-      "uuid": "231322ee-e390-4443-b922-cb5eaf043c8d@6c48a",
-      "displayName": "pink-battle-background",
+      "uuid": "4288738b-3a92-46b0-a691-3d60f9a1e0c4@6c48a",
+      "displayName": "bg-v22-battle",
       "id": "6c48a",
       "name": "texture",
       "userData": {
@@ -22,7 +22,7 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "231322ee-e390-4443-b922-cb5eaf043c8d",
+        "imageUuidOrDatabaseUri": "4288738b-3a92-46b0-a691-3d60f9a1e0c4",
         "visible": false
       },
       "ver": "1.0.22",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": false,
-    "redirect": "231322ee-e390-4443-b922-cb5eaf043c8d@6c48a"
+    "redirect": "4288738b-3a92-46b0-a691-3d60f9a1e0c4@6c48a"
   }
 }

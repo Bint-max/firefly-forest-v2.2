@@ -1,0 +1,609 @@
+import { Node, UITransform, Vec3 } from 'cc';
+import { GameFacade } from '../game/GameFacade';
+import {
+    BattleHUDSnapshot,
+    MetaUIViewModel,
+    STATUS_SYMBOLS,
+    ScreenLayoutBlueprint,
+    UI_PALETTE,
+} from '../game/ui';
+import { StorybookUIKit, toCanvasPos } from './StorybookUIKit';
+
+export interface V22ScreenActions {
+    onStartFromHome: () => void;
+    onOpenPage: (page: 'UI-GROWTH' | 'UI-TASK' | 'UI-DEX' | 'UI-SETTING') => void;
+    onBack: () => void;
+    onGoHome: () => void;
+    onSelectDifficulty: (diffId: string) => void;
+    onConfirmDifficulty: () => void;
+    onPause: () => void;
+    onResume: () => void;
+    onRequestEndRun: () => void;
+    onConfirmEndRun: () => void;
+    onCancelEndRun: () => void;
+    onSelectLevelUpCard: (cardId: string) => void;
+    onClaimResultReward: () => void;
+    onRetryRun: () => void;
+    onBuyBlessing: (id: string) => void;
+    onClaimDailyTask: (id: string) => void;
+    onClaimAchievement: (id: string) => void;
+    onToggleSetting: (key: 'soundEnabled' | 'musicEnabled' | 'reduceFlash' | 'reduceCameraMotion') => void;
+    onCycleQuality: () => void;
+    onSwitchTaskTab: (tab: 'daily' | 'achievement') => void;
+    onSwitchDexTab: (tab: 'skill' | 'fusion' | 'boss') => void;
+}
+
+/**
+ * 全部 15 个界面的“梦幻手绘绘本风”Cocos 渲染器。
+ * 严格使用 UILayoutBlueprints 计算出的安全区精确坐标进行布局。
+ */
+export class V22ScreenViews {
+    static renderScreen(
+        container: Node,
+        blueprint: ScreenLayoutBlueprint,
+        facade: GameFacade,
+        meta: MetaUIViewModel,
+        hud: BattleHUDSnapshot,
+        uiState: { taskTab: 'daily' | 'achievement'; dexTab: 'skill' | 'fusion' | 'boss' },
+        actions: V22ScreenActions
+    ): void {
+        container.removeAllChildren();
+        const w = blueprint.viewportWidth;
+        const h = blueprint.viewportHeight;
+        const els = blueprint.elements;
+
+        switch (blueprint.screenId) {
+            case 'UI-HOME': {
+                const home = meta.getHomeSummary();
+                // 左侧 Logo 绘本牌匾
+                const logoCard = StorybookUIKit.createStorybookCard('LogoCard', {
+                    width: els.logoBanner.width,
+                    height: els.logoBanner.height,
+                    radius: 24,
+                    fillHex: UI_PALETTE.panelCream,
+                    fillAlpha: 225,
+                    borderHex: UI_PALETTE.fireflyGold,
+                    borderWidth: 3,
+                });
+                logoCard.setPosition(toCanvasPos(els.logoBanner, w, h));
+                const title = StorybookUIKit.createLabel(
+                    'Title',
+                    '✦ 萤火软糖森林 ✦',
+                    28,
+                    UI_PALETTE.primaryPink,
+                    els.logoBanner.width - 24,
+                    44,
+                    '#FFFFFF',
+                    3
+                );
+                title.setPosition(new Vec3(0, 14, 0));
+                const sub = StorybookUIKit.createLabel(
+                    'Subtitle',
+                    'V2.2 梦幻绘本版 · 单指割草生存',
+                    14,
+                    UI_PALETTE.textOnLightMuted,
+                    els.logoBanner.width - 24,
+                    24
+                );
+                sub.setPosition(new Vec3(0, -22, 0));
+                logoCard.addChild(title);
+                logoCard.addChild(sub);
+                container.addChild(logoCard);
+
+                // 主“开始生存”大胶囊按钮
+                const startBtn = StorybookUIKit.createPillButton(
+                    'StartBtn',
+                    '✦ 开始生存冒险',
+                    els.startButton.width,
+                    els.startButton.height,
+                    'primary',
+                    actions.onStartFromHome,
+                    22
+                );
+                startBtn.setPosition(toCanvasPos(els.startButton, w, h));
+                container.addChild(startBtn);
+
+                // 下方 4 枚功能丸子按钮
+                const subButtons: Array<{ rect: typeof els.growthBtn; label: string; page: 'UI-GROWTH' | 'UI-TASK' | 'UI-DEX' | 'UI-SETTING' }> = [
+                    { rect: els.growthBtn, label: '🌱 成长', page: 'UI-GROWTH' },
+                    { rect: els.taskBtn, label: home.hasClaimableTasks ? `★ 任务(${home.claimableCount})` : '★ 任务', page: 'UI-TASK' },
+                    { rect: els.dexBtn, label: '📖 图鉴', page: 'UI-DEX' },
+                    { rect: els.settingBtn, label: '⚙ 设置', page: 'UI-SETTING' },
+                ];
+                for (const sb of subButtons) {
+                    const btn = StorybookUIKit.createPillButton(
+                        sb.page,
+                        sb.label,
+                        sb.rect.width,
+                        sb.rect.height,
+                        sb.page === 'UI-TASK' && home.hasClaimableTasks ? 'gold' : 'secondary',
+                        () => actions.onOpenPage(sb.page),
+                        14
+                    );
+                    btn.setPosition(toCanvasPos(sb.rect, w, h));
+                    container.addChild(btn);
+                }
+
+                // 右上角轻量悬浮资源条
+                const resCard = StorybookUIKit.createStorybookCard('TopResourceBar', {
+                    width: els.topResourceBar.width,
+                    height: els.topResourceBar.height,
+                    radius: 22,
+                    fillHex: UI_PALETTE.panelCream,
+                    fillAlpha: 225,
+                    borderHex: UI_PALETTE.panelBorderSoft,
+                });
+                resCard.setPosition(toCanvasPos(els.topResourceBar, w, h));
+                const resLbl = StorybookUIKit.createLabel(
+                    'ResText',
+                    `${STATUS_SYMBOLS.crystal} 结晶 ${home.fireflyCrystals}   |   最佳 ${home.bestTimeSeconds}s · ${home.bestKills}击杀`,
+                    14,
+                    UI_PALETTE.textOnLight,
+                    els.topResourceBar.width - 20,
+                    els.topResourceBar.height - 8
+                );
+                resCard.addChild(resLbl);
+                container.addChild(resCard);
+                break;
+            }
+
+            case 'UI-DIFF': {
+                this.addHeader(container, els.headerBar, els.backButton, '选择森林难度', w, h, actions.onBack);
+                const cards = meta.getDifficultyCards();
+                const slots = [els.cardSimple, els.cardHard, els.cardHell];
+                cards.slice(0, 3).forEach((d, idx) => {
+                    const rect = slots[idx];
+                    if (!rect) return;
+                    const card = StorybookUIKit.createStorybookCard(`Diff_${d.id}`, {
+                        width: rect.width,
+                        height: rect.height,
+                        radius: 22,
+                        fillHex: d.selected ? '#FFF2F8' : UI_PALETTE.panelCream,
+                        fillAlpha: 242,
+                        borderHex: d.selected ? UI_PALETTE.primaryPink : UI_PALETTE.panelBorderSoft,
+                        borderWidth: d.selected ? 4 : 2,
+                    });
+                    card.setPosition(toCanvasPos(rect, w, h));
+                    const title = StorybookUIKit.createLabel('Name', d.selected ? `✦ ${d.name} (已选)` : d.name, 20, UI_PALETTE.primaryPink, rect.width - 20, 30);
+                    title.setPosition(new Vec3(0, rect.height * 0.25, 0));
+                    const desc = StorybookUIKit.createLabel('Desc', d.summary, 13, UI_PALETTE.textOnLight, rect.width - 24, 52);
+                    desc.setPosition(new Vec3(0, -6, 0));
+                    const mult = StorybookUIKit.createLabel(
+                        'Mult',
+                        `敌血×${d.enemyHpMultiplier}  伤害×${d.enemyDamageMultiplier}  刷怪×${d.spawnRateMultiplier}`,
+                        12,
+                        UI_PALETTE.textOnLightMuted,
+                        rect.width - 20,
+                        24
+                    );
+                    mult.setPosition(new Vec3(0, -rect.height * 0.3, 0));
+                    card.addChild(title);
+                    card.addChild(desc);
+                    card.addChild(mult);
+                    card.on(Node.EventType.TOUCH_END, () => actions.onSelectDifficulty(d.id));
+                    container.addChild(card);
+                });
+
+                const confirmBtn = StorybookUIKit.createPillButton(
+                    'ConfirmDiff',
+                    '✦ 启程进入软糖森林',
+                    els.confirmButton.width,
+                    els.confirmButton.height,
+                    'primary',
+                    actions.onConfirmDifficulty,
+                    18
+                );
+                confirmBtn.setPosition(toCanvasPos(els.confirmButton, w, h));
+                container.addChild(confirmBtn);
+                break;
+            }
+
+            case 'UI-RUN': {
+                // 左上生命/护盾/XP 胶囊
+                const vitals = StorybookUIKit.createStorybookCard('VitalsPanel', {
+                    width: els.vitalsPanel.width,
+                    height: els.vitalsPanel.height,
+                    radius: 18,
+                    fillHex: UI_PALETTE.bgDeepPlum,
+                    fillAlpha: 185,
+                    borderHex: UI_PALETTE.panelBorderSoft,
+                    borderWidth: 2,
+                    topHighlight: false,
+                });
+                vitals.setPosition(toCanvasPos(els.vitalsPanel, w, h));
+                const barW = els.vitalsPanel.width - 18;
+                const hpBar = StorybookUIKit.createProgressBar('HpBar', barW, 20, hud.hpRatio, UI_PALETTE.hpCrimson, UI_PALETTE.hpTrack, hud.hpDisplayText);
+                hpBar.setPosition(new Vec3(0, 14, 0));
+                vitals.addChild(hpBar);
+
+                if (hud.hasShield) {
+                    const shieldBar = StorybookUIKit.createProgressBar('ShieldBar', barW, 13, Math.min(1, hud.shield / Math.max(1, hud.maxHp)), UI_PALETTE.shieldMint, UI_PALETTE.shieldTrack, hud.shieldDisplayText);
+                    shieldBar.setPosition(new Vec3(0, -4, 0));
+                    vitals.addChild(shieldBar);
+                }
+
+                const xpBar = StorybookUIKit.createProgressBar('XpBar', barW, 14, hud.xpRatio, UI_PALETTE.xpStarlight, UI_PALETTE.xpTrack, `Lv.${hud.level}  ${STATUS_SYMBOLS.xp} ${hud.xp}/${hud.xpToNext}`);
+                xpBar.setPosition(new Vec3(0, -19, 0));
+                vitals.addChild(xpBar);
+                container.addChild(vitals);
+
+                // 中上有效时间与击杀浮岛
+                const timerCard = StorybookUIKit.createStorybookCard('TimerCluster', {
+                    width: els.timerCluster.width,
+                    height: els.timerCluster.height,
+                    radius: 18,
+                    fillHex: UI_PALETTE.bgDeepPlum,
+                    fillAlpha: 185,
+                    borderHex: UI_PALETTE.fireflyGold,
+                    borderWidth: 2,
+                    topHighlight: false,
+                });
+                timerCard.setPosition(toCanvasPos(els.timerCluster, w, h));
+                const timerLbl = StorybookUIKit.createLabel(
+                    'TimerLbl',
+                    `⏱ ${hud.formattedTime}   |   击败 ${hud.kills}`,
+                    16,
+                    '#FFFFFF',
+                    els.timerCluster.width - 12,
+                    els.timerCluster.height - 6,
+                    '#2E182B',
+                    2
+                );
+                timerCard.addChild(timerLbl);
+                container.addChild(timerCard);
+
+                // Boss 出现时的血条与非纯色预警横幅
+                if (hud.boss.visible) {
+                    const bossW = Math.min(360, els.timerCluster.width + 80);
+                    const bossBar = StorybookUIKit.createProgressBar(
+                        'BossBar',
+                        bossW,
+                        24,
+                        hud.boss.hpRatio,
+                        UI_PALETTE.dangerRed,
+                        '#3B1024',
+                        `${hud.boss.bossName} P${hud.boss.phase} (${Math.ceil(hud.boss.hp)}/${Math.ceil(hud.boss.maxHp)})`
+                    );
+                    bossBar.setPosition(new Vec3(0, h * 0.5 - 78, 0));
+                    container.addChild(bossBar);
+
+                    if (hud.boss.telegraphActive) {
+                        const warn = StorybookUIKit.createStorybookCard('BossWarn', {
+                            width: bossW * 0.9,
+                            height: 28,
+                            radius: 12,
+                            fillHex: UI_PALETTE.dangerRed,
+                            fillAlpha: 230,
+                            borderHex: UI_PALETTE.fireflyGold,
+                        });
+                        warn.setPosition(new Vec3(0, h * 0.5 - 108, 0));
+                        warn.addChild(StorybookUIKit.createLabel('WarnLbl', hud.boss.telegraphLabel, 13, '#FFFFFF', bossW * 0.85, 24));
+                        container.addChild(warn);
+                    }
+                }
+
+                // 右上星屑 + 圆形暂停按钮
+                const dustCard = StorybookUIKit.createStorybookCard('StardustPill', {
+                    width: els.stardustPill.width,
+                    height: els.stardustPill.height,
+                    radius: 20,
+                    fillHex: UI_PALETTE.bgDeepPlum,
+                    fillAlpha: 185,
+                    borderHex: UI_PALETTE.fireflyGold,
+                    topHighlight: false,
+                });
+                dustCard.setPosition(toCanvasPos(els.stardustPill, w, h));
+                dustCard.addChild(StorybookUIKit.createLabel('Dust', `${STATUS_SYMBOLS.stardust} ${hud.stardust}`, 15, UI_PALETTE.fireflyGold, els.stardustPill.width - 10, 30));
+                container.addChild(dustCard);
+
+                const pauseBtn = StorybookUIKit.createPillButton('PauseBtn', '⏸', els.pauseButton.width, els.pauseButton.height, 'secondary', actions.onPause, 18);
+                pauseBtn.setPosition(toCanvasPos(els.pauseButton, w, h));
+                container.addChild(pauseBtn);
+
+                // 底部基础 6 槽与独立融合技能栏
+                const baseBar = StorybookUIKit.createStorybookCard('BaseSkillBar', {
+                    width: els.baseSkillBar.width,
+                    height: els.baseSkillBar.height,
+                    radius: 16,
+                    fillHex: UI_PALETTE.bgDeepPlum,
+                    fillAlpha: 175,
+                    borderHex: UI_PALETTE.panelBorderSoft,
+                    topHighlight: false,
+                });
+                baseBar.setPosition(toCanvasPos(els.baseSkillBar, w, h));
+                const baseText = hud.baseSkillSlots.length > 0
+                    ? hud.baseSkillSlots.map((s) => `${s.name} Lv${s.level}`).join(' · ')
+                    : '基础技能槽 (0/6)';
+                baseBar.addChild(StorybookUIKit.createLabel('BaseText', baseText, 12, '#FFFFFF', els.baseSkillBar.width - 14, els.baseSkillBar.height - 8));
+                container.addChild(baseBar);
+
+                const fusionBar = StorybookUIKit.createStorybookCard('FusionSkillBar', {
+                    width: els.fusionSkillBar.width,
+                    height: els.fusionSkillBar.height,
+                    radius: 16,
+                    fillHex: '#351B4D',
+                    fillAlpha: 195,
+                    borderHex: UI_PALETTE.fusionVioletGlow,
+                    topHighlight: false,
+                });
+                fusionBar.setPosition(toCanvasPos(els.fusionSkillBar, w, h));
+                const fusionText = hud.fusionSkillSlots.length > 0
+                    ? hud.fusionSkillSlots.map((s) => `${STATUS_SYMBOLS.fusion}${s.name} Lv${s.level}`).join(' · ')
+                    : `${STATUS_SYMBOLS.fusion} 独立融合槽`;
+                fusionBar.addChild(StorybookUIKit.createLabel('FusionText', fusionText, 12, UI_PALETTE.fireflyGold, els.fusionSkillBar.width - 14, els.fusionSkillBar.height - 8));
+                container.addChild(fusionBar);
+                break;
+            }
+
+            case 'UI-LEVEL': {
+                const lvl = facade.levelUpModal.getState();
+                this.addModalShell(container, els.modalFrame, els.titleBar, '✦ 萤火星光觉醒 · 选择一项强化 ✦', w, h);
+                const slots = [els.card1, els.card2, els.card3];
+                (lvl?.cards ?? []).slice(0, 3).forEach((card, idx) => {
+                    const rect = slots[idx];
+                    if (!rect) return;
+                    const cardNode = StorybookUIKit.createStorybookCard(`LvlCard_${idx}`, {
+                        width: rect.width,
+                        height: rect.height,
+                        radius: 20,
+                        fillHex: card.cardType.includes('fusion') ? '#F6EEFF' : UI_PALETTE.panelCream,
+                        borderHex: card.cardType.includes('fusion') ? UI_PALETTE.fusionViolet : UI_PALETTE.primaryPink,
+                        borderWidth: 3,
+                    });
+                    cardNode.setPosition(toCanvasPos(rect, w, h));
+                    const badge = StorybookUIKit.createLabel('Badge', card.badgeText, 12, UI_PALETTE.primaryPink, rect.width - 16, 22);
+                    badge.setPosition(new Vec3(0, rect.height * 0.34, 0));
+                    const name = StorybookUIKit.createLabel('Name', `${card.title} (${card.levelText})`, 16, UI_PALETTE.textOnLight, rect.width - 16, 30);
+                    name.setPosition(new Vec3(0, rect.height * 0.12, 0));
+                    const summary = StorybookUIKit.createLabel('Summary', card.summary, 13, UI_PALETTE.textOnLightMuted, rect.width - 20, 66);
+                    summary.setPosition(new Vec3(0, -rect.height * 0.18, 0));
+                    cardNode.addChild(badge);
+                    cardNode.addChild(name);
+                    cardNode.addChild(summary);
+                    cardNode.on(Node.EventType.TOUCH_END, () => actions.onSelectLevelUpCard(card.cardId));
+                    container.addChild(cardNode);
+                });
+                break;
+            }
+
+            case 'UI-PAUSE': {
+                const pState = facade.pauseModal.getState();
+                this.addModalShell(container, els.modalFrame, els.titleBar, pState.fromBackground ? '已从后台返回 · 游戏已暂停' : '✦ 森林小憩 · 暂停 ✦', w, h);
+                const resumeBtn = StorybookUIKit.createPillButton('ResumeBtn', '▶ 继续生存', els.resumeButton.width, els.resumeButton.height, 'primary', actions.onResume, 18);
+                resumeBtn.setPosition(toCanvasPos(els.resumeButton, w, h));
+                container.addChild(resumeBtn);
+
+                const setBtn = StorybookUIKit.createPillButton('PauseSetBtn', '⚙ 音画与护眼设置', els.settingButton.width, els.settingButton.height, 'secondary', () => actions.onOpenPage('UI-SETTING'), 16);
+                setBtn.setPosition(toCanvasPos(els.settingButton, w, h));
+                container.addChild(setBtn);
+
+                if (!pState.confirmingEndRun) {
+                    const endBtn = StorybookUIKit.createPillButton('EndRunBtn', '主动结束本局', els.endRunButton.width, els.endRunButton.height, 'danger', actions.onRequestEndRun, 16);
+                    endBtn.setPosition(toCanvasPos(els.endRunButton, w, h));
+                    container.addChild(endBtn);
+                } else {
+                    const halfW = (els.endRunButton.width - 10) * 0.5;
+                    const confirmEnd = StorybookUIKit.createPillButton('ConfirmEnd', '确认结束', halfW, els.endRunButton.height, 'danger', actions.onConfirmEndRun, 15);
+                    confirmEnd.setPosition(toCanvasPos({ ...els.endRunButton, width: halfW }, w, h));
+                    const cancelEnd = StorybookUIKit.createPillButton('CancelEnd', '取消', halfW, els.endRunButton.height, 'secondary', actions.onCancelEndRun, 15);
+                    cancelEnd.setPosition(toCanvasPos({ ...els.endRunButton, x: els.endRunButton.x + halfW + 10, width: halfW }, w, h));
+                    container.addChild(confirmEnd);
+                    container.addChild(cancelEnd);
+                }
+                break;
+            }
+
+            case 'UI-RESULT': {
+                const res = facade.resultModal.getState();
+                this.addModalShell(container, els.modalFrame, els.titleBar, res?.endReasonLabel ?? '生存结算', w, h);
+                const leftCol = StorybookUIKit.createStorybookCard('StatsCol', { width: els.statsColumn.width, height: els.statsColumn.height, radius: 16, fillHex: UI_PALETTE.panelBlush });
+                leftCol.setPosition(toCanvasPos(els.statsColumn, w, h));
+                leftCol.addChild(
+                    StorybookUIKit.createLabel(
+                        'StatsText',
+                        `生存时长：${res?.formattedTime ?? '00:00'}\n击败敌人：${res?.kills ?? 0}\n最终等级：Lv.${res?.level ?? 1}\n难度：${res?.difficultyName ?? '简单'}`,
+                        15,
+                        UI_PALETTE.textOnLight,
+                        els.statsColumn.width - 24,
+                        els.statsColumn.height - 20
+                    )
+                );
+                container.addChild(leftCol);
+
+                const rightCol = StorybookUIKit.createStorybookCard('RewardsCol', { width: els.rewardsColumn.width, height: els.rewardsColumn.height, radius: 16, fillHex: UI_PALETTE.panelCream });
+                rightCol.setPosition(toCanvasPos(els.rewardsColumn, w, h));
+                rightCol.addChild(
+                    StorybookUIKit.createLabel(
+                        'RewardsText',
+                        `本局萤火结晶：+${res?.runCrystalsEarned ?? 0}\n永久结晶余额：${res?.permanentCrystalsTotal ?? 0}\n${res?.leaderboardNotice ?? ''}`,
+                        14,
+                        UI_PALETTE.textOnLight,
+                        els.rewardsColumn.width - 24,
+                        els.rewardsColumn.height - 20
+                    )
+                );
+                container.addChild(rightCol);
+
+                const claimBtn = StorybookUIKit.createPillButton(
+                    'ClaimBtn',
+                    res?.rewardClaimed ? '✓ 奖励已领取' : `领取 ${STATUS_SYMBOLS.crystal}+${res?.runCrystalsEarned ?? 0}`,
+                    els.claimButton.width,
+                    els.claimButton.height,
+                    res?.rewardClaimed ? 'disabled' : 'gold',
+                    actions.onClaimResultReward,
+                    15
+                );
+                claimBtn.setPosition(toCanvasPos(els.claimButton, w, h));
+                container.addChild(claimBtn);
+
+                const retryBtn = StorybookUIKit.createPillButton('RetryBtn', '再来一局', els.retryButton.width, els.retryButton.height, 'primary', actions.onRetryRun, 16);
+                retryBtn.setPosition(toCanvasPos(els.retryButton, w, h));
+                container.addChild(retryBtn);
+
+                const homeBtn = StorybookUIKit.createPillButton('HomeBtn', '返回首页', els.homeButton.width, els.homeButton.height, 'secondary', actions.onGoHome, 16);
+                homeBtn.setPosition(toCanvasPos(els.homeButton, w, h));
+                container.addChild(homeBtn);
+                break;
+            }
+
+            case 'UI-GROWTH': {
+                const home = meta.getHomeSummary();
+                this.addHeader(container, els.headerBar, els.backButton, `森林祝福成长   ${STATUS_SYMBOLS.crystal} ${home.fireflyCrystals}`, w, h, actions.onBack);
+                const branches = meta.getBlessingBranches();
+                branches.slice(0, 6).forEach((b, idx) => {
+                    const rect = els[`blessing_${idx + 1}`];
+                    if (!rect) return;
+                    const card = StorybookUIKit.createStorybookCard(`Blessing_${b.id}`, { width: rect.width, height: rect.height, radius: 18 });
+                    card.setPosition(toCanvasPos(rect, w, h));
+                    const title = StorybookUIKit.createLabel('Title', `${b.name}  Lv.${b.currentLevel}/${b.maxLevel}`, 15, UI_PALETTE.primaryPink, rect.width - 16, 26);
+                    title.setPosition(new Vec3(0, rect.height * 0.24, 0));
+                    const desc = StorybookUIKit.createLabel('Desc', b.description, 12, UI_PALETTE.textOnLightMuted, rect.width - 16, 30);
+                    desc.setPosition(new Vec3(0, 0, 0));
+                    const buyBtn = StorybookUIKit.createPillButton(
+                        `Buy_${b.id}`,
+                        b.buttonLabel,
+                        Math.min(132, rect.width - 20),
+                        36,
+                        b.isMaxLevel ? 'disabled' : b.canBuy ? 'gold' : 'disabled',
+                        () => actions.onBuyBlessing(b.id),
+                        13
+                    );
+                    buyBtn.setPosition(new Vec3(0, -rect.height * 0.28, 0));
+                    card.addChild(title);
+                    card.addChild(desc);
+                    card.addChild(buyBtn);
+                    container.addChild(card);
+                });
+                break;
+            }
+
+            case 'UI-TASK': {
+                this.addHeader(container, els.headerBar, els.backButton, '每日任务与成就', w, h, actions.onBack);
+                const dailyBtn = StorybookUIKit.createPillButton('TabDaily', '每日任务', els.tabDaily.width, els.tabDaily.height, uiState.taskTab === 'daily' ? 'primary' : 'secondary', () => actions.onSwitchTaskTab('daily'), 14);
+                dailyBtn.setPosition(toCanvasPos(els.tabDaily, w, h));
+                const achBtn = StorybookUIKit.createPillButton('TabAch', '永久成就', els.tabAchievement.width, els.tabAchievement.height, uiState.taskTab === 'achievement' ? 'primary' : 'secondary', () => actions.onSwitchTaskTab('achievement'), 14);
+                achBtn.setPosition(toCanvasPos(els.tabAchievement, w, h));
+                container.addChild(dailyBtn);
+                container.addChild(achBtn);
+
+                const listPanel = StorybookUIKit.createStorybookCard('TaskList', { width: els.taskListPanel.width, height: els.taskListPanel.height, radius: 18 });
+                listPanel.setPosition(toCanvasPos(els.taskListPanel, w, h));
+                container.addChild(listPanel);
+
+                const entries = uiState.taskTab === 'daily' ? meta.getDailyTaskEntries() : meta.getAchievementEntries();
+                entries.slice(0, 4).forEach((t, i) => {
+                    const rowH = Math.min(54, (els.taskListPanel.height - 24) / Math.max(1, Math.min(4, entries.length)));
+                    const rowY = els.taskListPanel.height * 0.5 - 16 - rowH * (i + 0.5);
+                    const rowLbl = StorybookUIKit.createLabel(`Row_${t.id}`, `${t.title}  (${t.progress}/${t.target})`, 14, UI_PALETTE.textOnLight, els.taskListPanel.width - 170, rowH - 6);
+                    rowLbl.setPosition(new Vec3(-65, rowY, 0));
+                    const claimBtn = StorybookUIKit.createPillButton(
+                        `Claim_${t.id}`,
+                        t.buttonLabel,
+                        120,
+                        Math.max(36, rowH - 8),
+                        t.claimEnabled ? 'gold' : 'disabled',
+                        () => (uiState.taskTab === 'daily' ? actions.onClaimDailyTask(t.id) : actions.onClaimAchievement(t.id)),
+                        13
+                    );
+                    claimBtn.setPosition(new Vec3(els.taskListPanel.width * 0.5 - 76, rowY, 0));
+                    listPanel.addChild(rowLbl);
+                    listPanel.addChild(claimBtn);
+                });
+                break;
+            }
+
+            case 'UI-DEX': {
+                this.addHeader(container, els.headerBar, els.backButton, '森林星语图鉴', w, h, actions.onBack);
+                const grid = StorybookUIKit.createStorybookCard('DexGrid', { width: els.gridPanel.width, height: els.gridPanel.height, radius: 18 });
+                grid.setPosition(toCanvasPos(els.gridPanel, w, h));
+                const inspector = StorybookUIKit.createStorybookCard('DexInspector', { width: els.detailInspector.width, height: els.detailInspector.height, radius: 18, fillHex: UI_PALETTE.panelBlush });
+                inspector.setPosition(toCanvasPos(els.detailInspector, w, h));
+                const home = meta.getHomeSummary();
+                grid.addChild(StorybookUIKit.createLabel('DexSummary', `已解锁基础技能：${home.unlockedSkillsCount}\n已解锁融合技能：${home.unlockedFusionsCount}\n已击败 Boss：${home.unlockedBossesCount}`, 15, UI_PALETTE.textOnLight, els.gridPanel.width - 24, 120));
+                inspector.addChild(StorybookUIKit.createLabel('DexHint', '在战斗中解锁技能、达成融合或击败 Boss 即可永久点亮图鉴条目。', 14, UI_PALETTE.textOnLightMuted, els.detailInspector.width - 24, 120));
+                container.addChild(grid);
+                container.addChild(inspector);
+                break;
+            }
+
+            case 'UI-SETTING': {
+                const settings = meta.getSettings();
+                this.addModalShell(container, els.modalFrame, els.headerBar, '⚙ 音画与护眼设置', w, h);
+                const closeBtn = StorybookUIKit.createPillButton('CloseSet', '✕', els.closeButton.width, els.closeButton.height, 'secondary', actions.onBack, 16);
+                closeBtn.setPosition(toCanvasPos(els.closeButton, w, h));
+                container.addChild(closeBtn);
+
+                const audioCol = StorybookUIKit.createStorybookCard('AudioCol', { width: els.audioColumn.width, height: els.audioColumn.height, radius: 16 });
+                audioCol.setPosition(toCanvasPos(els.audioColumn, w, h));
+                const sfxBtn = StorybookUIKit.createPillButton('SfxToggle', `音效：${settings.soundEnabled ? '开启' : '关闭'}`, els.audioColumn.width - 30, 46, settings.soundEnabled ? 'primary' : 'secondary', () => actions.onToggleSetting('soundEnabled'), 15);
+                sfxBtn.setPosition(new Vec3(0, 28, 0));
+                const bgmBtn = StorybookUIKit.createPillButton('BgmToggle', `音乐：${settings.musicEnabled ? '开启' : '关闭'}`, els.audioColumn.width - 30, 46, settings.musicEnabled ? 'primary' : 'secondary', () => actions.onToggleSetting('musicEnabled'), 15);
+                bgmBtn.setPosition(new Vec3(0, -28, 0));
+                audioCol.addChild(sfxBtn);
+                audioCol.addChild(bgmBtn);
+                container.addChild(audioCol);
+
+                const visCol = StorybookUIKit.createStorybookCard('VisCol', { width: els.visualColumn.width, height: els.visualColumn.height, radius: 16 });
+                visCol.setPosition(toCanvasPos(els.visualColumn, w, h));
+                const flashBtn = StorybookUIKit.createPillButton('FlashToggle', `护眼减闪烁：${settings.reduceFlash ? '开启' : '关闭'}`, els.visualColumn.width - 30, 44, settings.reduceFlash ? 'gold' : 'secondary', () => actions.onToggleSetting('reduceFlash'), 14);
+                flashBtn.setPosition(new Vec3(0, 42, 0));
+                const camBtn = StorybookUIKit.createPillButton('CamToggle', `减弱镜头晃动：${settings.reduceCameraMotion ? '开启' : '关闭'}`, els.visualColumn.width - 30, 44, settings.reduceCameraMotion ? 'gold' : 'secondary', () => actions.onToggleSetting('reduceCameraMotion'), 14);
+                camBtn.setPosition(new Vec3(0, -6, 0));
+                const qualBtn = StorybookUIKit.createPillButton('QualCycle', `画质档位：${settings.qualityLevel.toUpperCase()}`, els.visualColumn.width - 30, 44, 'secondary', actions.onCycleQuality, 14);
+                qualBtn.setPosition(new Vec3(0, -54, 0));
+                visCol.addChild(flashBtn);
+                visCol.addChild(camBtn);
+                visCol.addChild(qualBtn);
+                container.addChild(visCol);
+                break;
+            }
+
+            default:
+                break;
+        }
+    }
+
+    private static addHeader(
+        container: Node,
+        headerRect: { x: number; y: number; width: number; height: number },
+        backRect: { x: number; y: number; width: number; height: number },
+        title: string,
+        w: number,
+        h: number,
+        onBack: () => void
+    ): void {
+        const header = StorybookUIKit.createStorybookCard('HeaderBar', { width: headerRect.width, height: headerRect.height, radius: 18, fillAlpha: 228 });
+        header.setPosition(toCanvasPos(headerRect, w, h));
+        header.addChild(StorybookUIKit.createLabel('HeaderTitle', title, 18, UI_PALETTE.textOnLight, headerRect.width - 140, headerRect.height - 6));
+        container.addChild(header);
+
+        const back = StorybookUIKit.createPillButton('BackBtn', '← 返回', backRect.width, backRect.height, 'secondary', onBack, 15);
+        back.setPosition(toCanvasPos(backRect, w, h));
+        container.addChild(back);
+    }
+
+    private static addModalShell(
+        container: Node,
+        frameRect: { x: number; y: number; width: number; height: number },
+        titleRect: { x: number; y: number; width: number; height: number },
+        title: string,
+        w: number,
+        h: number
+    ): void {
+        const frame = StorybookUIKit.createStorybookCard('ModalFrame', {
+            width: frameRect.width,
+            height: frameRect.height,
+            radius: 26,
+            fillHex: UI_PALETTE.panelCream,
+            fillAlpha: 245,
+            borderHex: UI_PALETTE.panelBorderStrong,
+            borderWidth: 3,
+        });
+        frame.setPosition(toCanvasPos(frameRect, w, h));
+        container.addChild(frame);
+
+        const titleLbl = StorybookUIKit.createLabel('ModalTitle', title, 20, UI_PALETTE.primaryPink, titleRect.width - 16, titleRect.height);
+        titleLbl.setPosition(toCanvasPos(titleRect, w, h));
+        container.addChild(titleLbl);
+    }
+}

@@ -1,34 +1,10 @@
-import {
-    _decorator,
-    HorizontalTextAlignment,
-    Label,
-    profiler,
-    UITransform,
-    VerticalTextAlignment,
-} from 'cc';
-import { V12Prototype } from './V12Prototype';
+import { _decorator } from 'cc';
+import { V22MainApp } from '../../scripts/cocos_v22/V22MainApp';
 
 const { ccclass } = _decorator;
 
+/**
+ * V2.2 正式主入口组件（沿用 M0.scene 既有组件类名与 UUID，直接启动全新梦幻手绘绘本风 V22MainApp）。
+ */
 @ccclass('M0PrototypeMain')
-export class M0PrototypeMain extends V12Prototype {
-    protected start(): void {
-        super.start();
-        profiler.hideStats();
-
-        const width = (this as unknown as { width: number }).width;
-        const height = (this as unknown as { height: number }).height;
-        const debugLabel = (this as unknown as { debugLabel: Label }).debugLabel;
-        const transform = debugLabel.node.getComponent(UITransform);
-        if (transform) {
-            transform.setAnchorPoint(0, 1);
-            transform.setContentSize(620, 72);
-        }
-        debugLabel.horizontalAlign = HorizontalTextAlignment.LEFT;
-        debugLabel.verticalAlign = VerticalTextAlignment.TOP;
-        debugLabel.node.setPosition(-width * 0.5 + 24, height * 0.5 - 96, 0);
-
-        // Preview may re-enable its FPS display after component start.
-        setTimeout(() => profiler.hideStats(), 500);
-    }
-}
+export class M0PrototypeMain extends V22MainApp {}
