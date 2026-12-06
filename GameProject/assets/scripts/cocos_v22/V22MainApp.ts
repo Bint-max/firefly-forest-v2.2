@@ -142,8 +142,10 @@ export class V22MainApp extends Component implements IUIRenderer {
         this.facade.update(clampedDt * 1000);
         this.battleView.render(this.facade, clampedDt, this.save.getData().settings.reduceFlash);
 
-        // 战斗中节流刷新 HUD（约 10Hz），避免每帧重建 UI 节点开销
-        if (this.facade.navigation.getState().currentPage === 'UI-RUN') {
+        // 仅在纯战斗画面（无任何弹窗打开）时节流刷新 HUD（约 10Hz），
+        // 严禁在升级/暂停/结算弹窗展示期间销毁重建卡片节点导致点击失效！
+        const navState = this.facade.navigation.getState();
+        if (navState.currentPage === 'UI-RUN' && navState.activeModal === null) {
             this.hudRefreshAccum += clampedDt;
             if (this.hudRefreshAccum >= 0.1) {
                 this.hudRefreshAccum = 0;
@@ -177,7 +179,7 @@ export class V22MainApp extends Component implements IUIRenderer {
             );
         }
 
-        const sig = `${bp.screenId}|${frame.navigation.activeModal?.eventId ?? ''}|${this.uiState.taskTab}|${this.uiState.dexTab}|${frame.hud.formattedTime}|${Math.ceil(frame.hud.hp)}|${frame.hud.kills}|${frame.hud.level}`;
+        const sig = `${bp.screenId}|${frame.navigation.activeModal?.eventId ?? ''}|${this.facade.pauseModal.getState().confirmingEndRun}|${this.facade.resultModal.getState()?.rewardClaimed ?? false}|${this.uiState.taskTab}|${this.uiState.dexTab}|${frame.hud.formattedTime}|${Math.ceil(frame.hud.hp)}|${frame.hud.kills}|${frame.hud.level}`;
         if (sig === this.lastUiSignature) return;
         this.lastUiSignature = sig;
 
@@ -303,8 +305,12 @@ export class V22MainApp extends Component implements IUIRenderer {
                 const cards = (current?.payload as { cards?: Array<{ id: string }> } | undefined)?.cards ?? [];
                 const target = cards.find((c) => c.id === cardId);
                 if (target) {
-                    this.facade.selectLevelUpCard(target as never);
-                    this.forceRefreshUI();
+                    const ok = this.facade.selectLevelUpCard(target as never);
+                    if (ok) {
+                        this.dragging = false;
+                        this.dragDir.set(0, 0);
+                        this.forceRefreshUI();
+                    }
                 }
             },
             onClaimResultReward: () => {

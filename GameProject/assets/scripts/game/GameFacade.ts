@@ -174,12 +174,13 @@ export class GameFacade {
 
     /**
      * 主帧循环更新（传入毫秒 deltaMs）。
+     * 只要游戏非 running 状态或存在任意阻断性模态弹窗，均严格冻结战斗与计时。
      */
     update(deltaMs: number): void {
         if (this.destroyed || !Number.isFinite(deltaMs) || deltaMs <= 0) return;
 
-        // 非 running 状态不推进游戏时钟和战斗逻辑
-        if (this.runtime.flow.state !== 'running') {
+        // 非 running 状态或有弹窗展示时，绝不推进时钟和战斗逻辑
+        if (this.runtime.flow.state !== 'running' || this.modals.getCurrent() !== null) {
             this.syncHudAndPush();
             return;
         }
@@ -211,12 +212,26 @@ export class GameFacade {
     }
 
     /**
-     * 玩家主动暂停或打开暂停面板。
+     * 玩家主动暂停或打开暂停面板（同步入队 pause 模态弹窗，保证暂停窗口正确展示）。
      */
     pauseGame(fromBackground = false): void {
-        if (this.destroyed || this.runtime.flow.state !== 'running') return;
-        this.runtime.pause(fromBackground ? 'background' : 'manual');
+        if (this.destroyed) return;
+        const state = this.runtime.flow.state;
+        if (state !== 'running' && state !== 'paused') return;
+        if (state === 'running') {
+            this.runtime.pause(fromBackground ? 'background' : 'manual');
+        }
         this.pauseModal.open(fromBackground);
+        this.modals.requestModal(
+            {
+                eventId: 'pause-modal',
+                modalType: 'pause',
+                priority: 90,
+                createdAtEffectiveMs: this.runtime.clock.effectiveTimeMs,
+                payload: { fromBackground },
+            },
+            this.runtime.clock.effectiveTimeMs
+        );
         this.syncHudAndPush();
     }
 
@@ -227,7 +242,11 @@ export class GameFacade {
         if (this.destroyed || this.runtime.flow.state !== 'paused') return;
         const wasBg = this.pauseModal.getState().fromBackground;
         this.pauseModal.close();
-        this.runtime.resume(wasBg ? 'background' : 'manual');
+        this.modals.closeModal('pause-modal', this.runtime.clock.effectiveTimeMs);
+        // 若关闭暂停后没有其他阻断弹窗（例如升级三选一），则恢复战斗运行
+        if (this.modals.getCurrent() === null && this.runtime.flow.state === 'paused') {
+            this.runtime.resume(wasBg ? 'background' : 'manual');
+        }
         this.syncHudAndPush();
     }
 
@@ -247,13 +266,17 @@ export class GameFacade {
 
     /**
      * 提交升级三选一卡片。
+     * 注意：若经验溢出连续升级，submitLevelUp 会自动打开下一级弹窗，此时不可误关闭新弹窗状态。
      */
     selectLevelUpCard(card: SkillCard): boolean {
         const current = this.modals.getCurrent();
         if (!current || (current.modalType !== 'levelup' && current.modalType !== 'level_up')) return false;
         const ok = this.xp.submitLevelUp(card, current.eventId);
         if (ok) {
-            this.levelUpModal.close();
+            const next = this.modals.getCurrent();
+            if (!next || (next.modalType !== 'levelup' && next.modalType !== 'level_up')) {
+                this.levelUpModal.close();
+            }
             this.syncHudAndPush();
         }
         return ok;
@@ -340,8 +363,27 @@ export class GameFacade {
             }),
             this.runtime.bus.on('modal_opened', (event: DomainEvent) => {
                 const payload = event.payload as { modalType?: string; eventId?: string; payload?: { cards?: SkillCard[] } } | undefined;
-                if ((payload?.modalType === 'levelup' || payload?.modalType === 'level_up') && payload.eventId && payload.payload?.cards) {
+                const modalType = payload?.modalType;
+                if ((modalType === 'levelup' || modalType === 'level_up') && payload?.eventId && payload.payload?.cards) {
                     this.levelUpModal.open(payload.eventId, payload.payload.cards);
+                }
+                // 任意阻断性战斗弹窗（升级/融合/商店/宝箱/星象）打开时立即暂停游戏与时钟
+                if (
+                    modalType &&
+                    modalType !== 'death_result' &&
+                    modalType !== 'pause' &&
+                    this.runtime.flow.state === 'running'
+                ) {
+                    this.runtime.pause('modal');
+                }
+            }),
+            this.runtime.bus.on('modal_closed', () => {
+                const remaining = this.modals.getCurrent();
+                if (!remaining) {
+                    this.levelUpModal.close();
+                    if (this.runtime.flow.state === 'paused' && !this.pauseModal.getState().open) {
+                        this.runtime.resume('modal');
+                    }
                 }
             })
         );

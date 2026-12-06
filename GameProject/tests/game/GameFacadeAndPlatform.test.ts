@@ -349,3 +349,71 @@ test('GameFacade 端到端闭环与连续两局重开无状态污染', async () 
 
     facade.destroy();
 });
+
+test('BugFix 升级选技能期间自动暂停游戏，选完自动关闭窗口并恢复，连升两级不清空下一级候选', async () => {
+    const storage = new MemoryStorage();
+    const save = new SaveService(storage);
+    await save.load();
+
+    const facade = new GameFacade(createFacadeConfig(), save);
+    let lastFrame: UIRenderFrame | null = null;
+    facade.renderBridge.attachRenderer({
+        onFrame(frame) {
+            lastFrame = frame;
+        },
+    });
+
+    facade.startRun('simple');
+    facade.update(200);
+    assertEquals(facade.runtime.clock.effectiveTimeMs, 200);
+
+    // 一次性给予 25 XP，触发连升 2 级（Lv1->Lv2 需 8 XP，Lv2->Lv3 需 12 XP）
+    facade.xp.addXp(25, 'test');
+    assertEquals(facade.runtime.flow.state, 'paused');
+    assertEquals(facade.modals.getCurrent()?.modalType, 'levelup');
+    assertTrue((facade.levelUpModal.getState()?.cards.length ?? 0) > 0);
+
+    // 弹窗打开期间：时间严格冻结、移动输入被锁
+    facade.update(200);
+    assertEquals(facade.runtime.clock.effectiveTimeMs, 200);
+    assertFalse(facade.setMoveInput(1, 0, 0.05));
+
+    // 选择第 1 张升级卡 -> 自动进入第 2 级弹窗，仍保持暂停且新候选卡未被清空
+    const cards1 = (facade.modals.getCurrent()?.payload as { cards: Array<any> }).cards;
+    assertTrue(facade.selectLevelUpCard(cards1[0]));
+    assertEquals(facade.modals.getCurrent()?.modalType, 'levelup');
+    assertTrue((facade.levelUpModal.getState()?.cards.length ?? 0) > 0);
+    assertEquals(facade.runtime.flow.state, 'paused');
+
+    // 选择第 2 张升级卡 -> 弹窗自动关闭、游戏自动恢复运行、渲染帧切回 UI-RUN
+    const cards2 = (facade.modals.getCurrent()?.payload as { cards: Array<any> }).cards;
+    assertTrue(facade.selectLevelUpCard(cards2[0]));
+    assertEquals(facade.modals.getCurrent(), null);
+    assertEquals(facade.levelUpModal.getState(), null);
+    assertEquals(facade.runtime.flow.state, 'running');
+    assertEquals(lastFrame!.activeScreenLayout.screenId, 'UI-RUN');
+
+    // 恢复后时间正常继续推进
+    facade.update(200);
+    assertEquals(facade.runtime.clock.effectiveTimeMs, 400);
+
+    // 测试暂停弹窗弹出与暂停内打开设置页
+    facade.pauseGame(false);
+    assertEquals(facade.modals.getCurrent()?.modalType, 'pause');
+    assertEquals(lastFrame!.activeScreenLayout.screenId, 'UI-PAUSE');
+
+    facade.navigation.navigateTo('UI-SETTING');
+    facade.renderBridge.pushFrame(facade.navigation.getState(), facade.getHudSnapshot());
+    assertEquals(lastFrame!.activeScreenLayout.screenId, 'UI-SETTING');
+
+    facade.navigation.goBack();
+    facade.renderBridge.pushFrame(facade.navigation.getState(), facade.getHudSnapshot());
+    assertEquals(lastFrame!.activeScreenLayout.screenId, 'UI-PAUSE');
+
+    facade.resumeGame();
+    assertEquals(facade.modals.getCurrent(), null);
+    assertEquals(facade.runtime.flow.state, 'running');
+    assertEquals(lastFrame!.activeScreenLayout.screenId, 'UI-RUN');
+
+    facade.destroy();
+});

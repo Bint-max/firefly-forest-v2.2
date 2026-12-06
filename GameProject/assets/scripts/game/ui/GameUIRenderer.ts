@@ -103,6 +103,8 @@ export class UIRenderBridge {
     }
 
     private resolveActiveScreenId(nav: UINavigationState): AllUIScreenId {
+        // 允许在暂停弹窗内打开设置页，返回时自动回到暂停弹窗
+        if (nav.currentPage === 'UI-SETTING') return 'UI-SETTING';
         const modalType = nav.activeModal?.modalType;
         if (modalType === 'death_result') return 'UI-RESULT';
         if (modalType === 'levelup' || modalType === 'level_up') return 'UI-LEVEL';
