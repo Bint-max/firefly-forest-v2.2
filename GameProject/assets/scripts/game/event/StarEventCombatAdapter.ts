@@ -26,6 +26,9 @@ interface MeteorRuntime {
     uid: number;
     warningAtMs: number;
     impactAtMs: number;
+    x: number;
+    y: number;
+    radius: number;
 }
 
 interface ActiveEventRuntime {
@@ -84,6 +87,17 @@ export class StarEventCombatAdapter {
 
     destroy(): void {
         this.stop();
+    }
+
+    /**
+     * 重置适配层状态并重新开启监听（用于连续多局重开）。
+     */
+    reset(): void {
+        this.cleanupAll();
+        this.consumedChestInstances.clear();
+        this.meteorSequence = 0;
+        this.stopped = false;
+        this.start();
     }
 
     /**
@@ -278,6 +292,7 @@ export class StarEventCombatAdapter {
         const warningMs = this.intervalMs(cfg, 'warningSeconds', 0.9);
         const maxMeteors = Math.max(1, Math.floor(this.numberParam(cfg, 'maxMeteors', 3)));
 
+        const meteorRadius = Math.max(24, this.numberParam(cfg, 'meteorRadius', 56));
         while (
             runtime.nextPeriodicMs !== undefined
             && nowMs >= runtime.nextPeriodicMs
@@ -285,10 +300,14 @@ export class StarEventCombatAdapter {
             && runtime.meteors.length < maxMeteors
         ) {
             const warningAtMs = Math.max(runtime.nextPeriodicMs, nowMs);
+            const targetPos = this.deps.playerController.getPosition();
             const meteor: MeteorRuntime = {
                 uid: 900000 + (++this.meteorSequence),
                 warningAtMs,
                 impactAtMs: warningAtMs + warningMs,
+                x: targetPos.x,
+                y: targetPos.y,
+                radius: meteorRadius,
             };
             runtime.meteors.push(meteor);
             this.bus.emit({
@@ -302,6 +321,9 @@ export class StarEventCombatAdapter {
                     meteorUid: meteor.uid,
                     warningAtMs,
                     impactAtMs: meteor.impactAtMs,
+                    x: meteor.x,
+                    y: meteor.y,
+                    radius: meteor.radius,
                 },
             });
             runtime.nextPeriodicMs += intervalMs;
@@ -310,14 +332,29 @@ export class StarEventCombatAdapter {
         for (let i = runtime.meteors.length - 1; i >= 0; i--) {
             const meteor = runtime.meteors[i];
             if (nowMs < meteor.impactAtMs) continue;
-            this.deps.playerController.takeDamage(this.adapterConfig.meteorDamage, meteor.uid);
+            const p = this.deps.playerController.getPosition();
+            const dx = p.x - meteor.x;
+            const dy = p.y - meteor.y;
+            const hitDistance = meteor.radius + this.deps.playerController.getRadius();
+            const hit = dx * dx + dy * dy <= hitDistance * hitDistance;
+            if (hit) {
+                this.deps.playerController.takeDamage(this.adapterConfig.meteorDamage, meteor.uid);
+            }
             this.bus.emit({
                 eventId: `meteor-impact-${runtime.instanceId}-${meteor.uid}`,
                 runId: '',
                 effectiveTimeMs: nowMs,
                 sourceId: 'StarEventCombatAdapter',
                 type: 'meteor_impact',
-                payload: { instanceId: runtime.instanceId, meteorUid: meteor.uid, damage: this.adapterConfig.meteorDamage },
+                payload: {
+                    instanceId: runtime.instanceId,
+                    meteorUid: meteor.uid,
+                    damage: hit ? this.adapterConfig.meteorDamage : 0,
+                    hit,
+                    x: meteor.x,
+                    y: meteor.y,
+                    radius: meteor.radius,
+                },
             });
             runtime.meteors.splice(i, 1);
         }

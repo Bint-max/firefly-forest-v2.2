@@ -33,6 +33,15 @@ export class CombatStatService {
     }
 
     /**
+     * 按前缀移除多个来源的贡献（例如 'skill:'、'fusion:'）。
+     */
+    removeSourceByPrefix(prefix: string): void {
+        const before = this.contributions.length;
+        this.contributions = this.contributions.filter((c) => !c.sourceId.startsWith(prefix));
+        if (this.contributions.length !== before) this.dirty = true;
+    }
+
+    /**
      * 移除过期的临时贡献。
      */
     removeExpired(nowEffectiveMs: number): void {

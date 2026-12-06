@@ -27,6 +27,7 @@ export interface DailyTaskResult {
 export class DailyTaskController {
     private taskMap = new Map<string, DailyTaskConfig>();
     private runtime: Map<string, DailyTaskRuntimeState> = new Map();
+    private claimingTaskIds = new Set<string>();
     private unsubscribe: (() => void) | null = null;
     private currentDate = "";
 
@@ -98,22 +99,59 @@ export class DailyTaskController {
     }
 
     /**
-     * 领取任务奖励。
+     * 领取任务奖励（并发安全、写入统一的 daily.tasks 路径）。
      */
     async claim(taskId: string): Promise<DailyTaskResult> {
         const cfg = this.taskMap.get(taskId);
         if (!cfg) return { success: false, error: "task not found" };
+        if (this.claimingTaskIds.has(taskId)) {
+            return { success: true, crystalsAwarded: 0 };
+        }
+
         const tasks = this.getTasks();
         const task = tasks.find((t) => t.taskId === taskId);
         if (!task || !task.completed) return { success: false, error: "task not completed" };
         if (task.claimed) return { success: true, crystalsAwarded: 0 };
 
-        await this.save.addCrystals(5);
-        const daily = this.save.getData().tasks.daily as Record<string, { progress: number; claimed: boolean }>;
-        daily[taskId] = { progress: task.progress, claimed: true };
-        await this.save.update({ tasks: { daily } });
+        this.claimingTaskIds.add(taskId);
+        const rt = this.runtime.get(taskId);
+        const prevClaimed = rt?.claimed ?? false;
 
-        return { success: true, crystalsAwarded: 5 };
+        try {
+            if (rt) {
+                rt.claimed = true;
+            }
+            const savedDaily = this.getDailySave();
+            const mergedTasks: Record<string, { progress: number; claimed: boolean }> = { ...savedDaily.tasks };
+            for (const [id, state] of this.runtime.entries()) {
+                mergedTasks[id] = {
+                    progress: Math.max(state.progress, mergedTasks[id]?.progress ?? 0),
+                    claimed: id === taskId ? true : (state.claimed || mergedTasks[id]?.claimed || false),
+                };
+            }
+            mergedTasks[taskId] = { progress: task.progress, claimed: true };
+
+            const data = this.save.getData();
+            const nextCrystals = Math.max(0, data.progression.fireflyCrystals + 5);
+            await this.save.update({
+                progression: { fireflyCrystals: nextCrystals },
+                tasks: {
+                    daily: {
+                        date: this.currentDate || savedDaily.date,
+                        tasks: mergedTasks,
+                    },
+                },
+            });
+
+            return { success: true, crystalsAwarded: 5 };
+        } catch (err) {
+            if (rt) {
+                rt.claimed = prevClaimed;
+            }
+            return { success: false, error: err instanceof Error ? err.message : "claim persist failed" };
+        } finally {
+            this.claimingTaskIds.delete(taskId);
+        }
     }
 
     /**
@@ -141,13 +179,14 @@ export class DailyTaskController {
     private refreshIfNeeded(dateString: string): void {
         const saved = this.getDailySave();
         const savedDate = saved.date;
-        if (savedDate !== dateString || this.runtime.size === 0) {
+        const savedEntries = Object.entries(saved.tasks).filter(([id]) => this.taskMap.has(id));
+        if (savedDate !== dateString || savedEntries.length === 0) {
             this.refresh(dateString);
         } else {
-            // 恢复今日已保存的任务进度
-            for (const [id, state] of Object.entries(saved.tasks)) {
-                const cfg = this.taskMap.get(id);
-                if (!cfg) continue;
+            // 恢复今日已保存的任务与进度
+            this.runtime.clear();
+            for (const [id, state] of savedEntries) {
+                const cfg = this.taskMap.get(id)!;
                 this.runtime.set(id, {
                     taskId: id,
                     progress: state.progress,

@@ -65,6 +65,35 @@ export class BossSystem {
     }
 
     /**
+     * 获取当前所有活动 Boss 实例。
+     */
+    getActiveBosses(): ReadonlyArray<BossInstance> {
+        return this.bosses.filter((b) => b.entity.active);
+    }
+
+    /**
+     * 对指定 Boss 造成伤害，触发阶段转换并在归零时自动完成 Boss。
+     */
+    damageBoss(uid: number, amount: number): boolean {
+        if (!Number.isFinite(amount) || amount <= 0) return false;
+        const boss = this.bosses.find((b) => b.uid === uid && b.entity.active);
+        if (!boss) return false;
+        boss.entity.hp = Math.max(0, boss.entity.hp - amount);
+        this.advancePhaseIfNeeded(boss);
+        if (boss.entity.hp <= 0) {
+            this.completeBoss(uid);
+        }
+        return true;
+    }
+
+    /**
+     * 重置所有 Boss 状态（用于多局重开）。
+     */
+    reset(): void {
+        this.bosses = [];
+    }
+
+    /**
      * 生成第 N 个 Boss。
      */
     spawnBoss(round: number, playerX: number, playerY: number): BossInstance | null {

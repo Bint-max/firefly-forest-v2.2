@@ -13,12 +13,17 @@ export class PlayerController {
     private player: PlayerEntity;
     private nextUid = 1;
     private unsubscribe: (() => void) | null = null;
+    private readonly hitInvulnerabilitySeconds: number;
 
     constructor(
         private readonly bus: EventBus,
         private readonly stats: CombatStatService,
         config: PlayerConfig
     ) {
+        this.hitInvulnerabilitySeconds =
+            typeof config.hitInvulnerabilitySeconds === 'number' && config.hitInvulnerabilitySeconds >= 0
+                ? config.hitInvulnerabilitySeconds
+                : 0.8;
         this.player = {
             uid: this.nextUid++,
             position: { x: 0, y: 0 },
@@ -85,16 +90,24 @@ export class PlayerController {
     }
 
     /**
-     * 设置移动输入。
+     * 设置移动输入（传入真实帧间隔 dtSeconds，消除帧率依赖）。
      */
-    setMoveInput(dx: number, dy: number): void {
+    setMoveInput(dx: number, dy: number, dtSeconds = 1 / 60): void {
         if (!this.player.active) return;
+        const dt = Math.max(0, Math.min(0.2, dtSeconds));
         const length = Math.sqrt(dx * dx + dy * dy);
-        if (length < 0.001) return;
+        if (length < 0.001 || dt <= 0) return;
         const speed = this.stats.getFinalStat('moveSpeed');
         const scale = speed / length;
-        this.player.position.x += dx * scale * (1 / 60); // 假设 60fps，调用方应传入 dt
-        this.player.position.y += dy * scale * (1 / 60);
+        this.player.position.x += dx * scale * dt;
+        this.player.position.y += dy * scale * dt;
+    }
+
+    /**
+     * 获取玩家碰撞半径。
+     */
+    getRadius(): number {
+        return this.player.radius;
     }
 
     /**
@@ -121,8 +134,8 @@ export class PlayerController {
             this.player.hp -= amount;
         }
 
-        // 触发无敌
-        this.player.invulnerability = this.stats.getFinalStat('attackSpeed') > 0 ? 0.8 : 0.8; // 默认 0.8s，应从配置读取
+        // 触发受击无敌时间（从配置读取）
+        this.player.invulnerability = this.hitInvulnerabilitySeconds;
 
         this.bus.emit({
             eventId: `player-hit-${Date.now()}`,

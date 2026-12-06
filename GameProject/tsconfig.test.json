@@ -8,15 +8,18 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "outDir": "./.test-output",
-    "rootDir": "./assets/scripts",
+    "rootDir": ".",
     "types": ["node"]
   },
   "include": [
     "./assets/scripts/framework/**/*.ts",
-    "./assets/scripts/game/**/*.ts"
+    "./assets/scripts/game/**/*.ts",
+    "./tests/framework/**/*.ts",
+    "./tests/game/**/*.ts"
   ],
   "exclude": [
     "./.test-output",
-    "./build"
+    "./build",
+    "./tests/dist"
   ]
 }

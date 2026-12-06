@@ -129,6 +129,14 @@ export class ModalController {
         return clearedCurrent;
     }
 
+    /**
+     * 清空所有弹窗状态与队列（用于多局重开或销毁）。
+     */
+    reset(): void {
+        this.openModalEventIds.clear();
+        this.queue.clearBelowPriority(Number.MAX_SAFE_INTEGER);
+    }
+
     private notifyOpen(request: ModalRequest, nowEffectiveMs: number): void {
         if (this.openModalEventIds.has(request.eventId)) return;
         this.openModalEventIds.add(request.eventId);

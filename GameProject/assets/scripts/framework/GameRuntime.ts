@@ -48,10 +48,10 @@ export class GameRuntime {
     }
 
     /**
-     * 每帧更新。
+     * 每帧更新（仅在 running 状态推进有效时间，防止 ready/paused/ended 误推时钟）。
      */
     update(deltaMs: number): void {
-        if (this.destroyed) return;
+        if (this.destroyed || this.flow.state !== 'running') return;
         this.clock.update(deltaMs);
         this.stats.removeExpired(this.clock.effectiveTimeMs);
         this.modals.consumeNext(this.clock.effectiveTimeMs);

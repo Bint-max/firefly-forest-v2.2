@@ -24,6 +24,7 @@ export interface AchievementResult {
  */
 export class AchievementController {
     private achievementMap = new Map<string, AchievementConfig>();
+    private claimingIds = new Set<string>();
     private unsubscribe: (() => void) | null = null;
 
     constructor(
@@ -89,21 +90,35 @@ export class AchievementController {
     }
 
     /**
-     * 领取成就奖励。
+     * 领取成就奖励（并发安全、原子更新结晶与领取状态）。
      */
     async claim(achievementId: string): Promise<AchievementResult> {
         const cfg = this.achievementMap.get(achievementId);
         if (!cfg) return { success: false, error: "achievement not found" };
-        const saved = this.save.getData().tasks.achievements as Record<string, { progress: number; claimed: boolean }>;
+        if (this.claimingIds.has(achievementId)) {
+            return { success: true, crystalsAwarded: 0 };
+        }
+
+        const data = this.save.getData();
+        const saved = data.tasks.achievements as Record<string, { progress: number; claimed: boolean }>;
         const state = saved[achievementId];
         if (!state || state.progress < cfg.targetValue) return { success: false, error: "achievement not completed" };
         if (state.claimed) return { success: true, crystalsAwarded: 0 };
 
-        await this.save.addCrystals(10);
-        saved[achievementId] = { progress: state.progress, claimed: true };
-        await this.save.update({ tasks: { achievements: saved } });
-
-        return { success: true, crystalsAwarded: 10 };
+        this.claimingIds.add(achievementId);
+        try {
+            saved[achievementId] = { progress: state.progress, claimed: true };
+            const nextCrystals = Math.max(0, data.progression.fireflyCrystals + 10);
+            await this.save.update({
+                progression: { fireflyCrystals: nextCrystals },
+                tasks: { achievements: saved },
+            });
+            return { success: true, crystalsAwarded: 10 };
+        } catch (err) {
+            return { success: false, error: err instanceof Error ? err.message : "claim persist failed" };
+        } finally {
+            this.claimingIds.delete(achievementId);
+        }
     }
 
     /**

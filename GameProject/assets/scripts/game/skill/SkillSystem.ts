@@ -259,11 +259,25 @@ export class SkillSystem {
     }
 
     /**
+     * 重置整局技能状态与属性贡献（用于多局重开）。
+     */
+    reset(): void {
+        this.state.baseSkills.clear();
+        this.state.fusionSkills.clear();
+        this.state.retiredSkills.clear();
+        this.state.createdFusions.clear();
+        this.supplyVoucherCount = 0;
+        this.stats.removeSourceByPrefix('skill:');
+        this.stats.removeSourceByPrefix('fusion:');
+    }
+
+    /**
      * 重建属性贡献。
      */
     private rebuildStats(): void {
-        // 移除所有技能相关贡献
-        this.stats.removeSource('skills');
+        // 按前缀精确移除所有技能与融合相关贡献，避免旧等级残留叠加
+        this.stats.removeSourceByPrefix('skill:');
+        this.stats.removeSourceByPrefix('fusion:');
 
         // 基础技能贡献
         for (const [id, level] of this.state.baseSkills) {

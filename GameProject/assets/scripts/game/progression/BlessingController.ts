@@ -17,6 +17,7 @@ export interface BlessingPurchaseResult {
  */
 export class BlessingController {
     private blessingMap = new Map<string, BlessingConfig>();
+    private buyingIds = new Set<string>();
 
     constructor(
         private readonly save: SaveService,
@@ -61,27 +62,44 @@ export class BlessingController {
     }
 
     /**
-     * 购买下一级祝福。
+     * 购买下一级祝福（并发安全、原子扣款与升级）。
      */
     async buy(blessingId: string): Promise<BlessingPurchaseResult> {
         const cfg = this.blessingMap.get(blessingId);
         if (!cfg) return { success: false, error: "blessing not found" };
+        if (this.buyingIds.has(blessingId)) {
+            return { success: false, error: "purchase in progress" };
+        }
+
         const check = this.canBuy(blessingId);
         if (!check.ok) return { success: false, error: check.error };
 
         const currentLevel = this.getLevel(blessingId);
         const next = cfg.levels[currentLevel];
-        const spent = await this.save.spendCrystals(next.cost);
-        if (!spent) return { success: false, error: "spend failed" };
-
-        const newLevel = currentLevel + 1;
         const data = this.save.getData();
-        data.progression.blessings[blessingId] = newLevel;
-        await this.save.update({ progression: { blessings: data.progression.blessings } });
+        if (data.progression.fireflyCrystals < next.cost) {
+            return { success: false, error: "insufficient crystals" };
+        }
 
-        this.applyBlessingToStats(blessingId, newLevel);
+        this.buyingIds.add(blessingId);
+        try {
+            const newLevel = currentLevel + 1;
+            const nextCrystals = data.progression.fireflyCrystals - next.cost;
+            const nextBlessings = { ...data.progression.blessings, [blessingId]: newLevel };
+            await this.save.update({
+                progression: {
+                    fireflyCrystals: nextCrystals,
+                    blessings: nextBlessings,
+                },
+            });
 
-        return { success: true, newLevel, cost: next.cost };
+            this.applyBlessingToStats(blessingId, newLevel);
+            return { success: true, newLevel, cost: next.cost };
+        } catch (err) {
+            return { success: false, error: err instanceof Error ? err.message : "purchase persist failed" };
+        } finally {
+            this.buyingIds.delete(blessingId);
+        }
     }
 
     /**

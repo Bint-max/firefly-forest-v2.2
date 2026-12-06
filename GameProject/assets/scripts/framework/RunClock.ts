@@ -101,6 +101,15 @@ export class RunClock {
         this.maxDeltaMs = Math.max(1, maxDeltaMs);
     }
 
+    /**
+     * 重置时钟、暂停原因集合与所有定时任务（用于多局重开）。
+     */
+    reset(): void {
+        this._effectiveTimeMs = 0;
+        this.pauseReasons.clear();
+        this.tasks.clear();
+    }
+
     private fireExpiredTasks(previous: number, now: number): void {
         const expired: ScheduledTask[] = [];
         for (const task of this.tasks.values()) {

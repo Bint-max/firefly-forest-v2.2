@@ -249,26 +249,46 @@ export class SaveService {
                 if (this.context.backupOldData) {
                     await this.storage.setItem(`${key}.backup`, value);
                 }
-                // 简单字段映射
+                // 兼容 V2.1.3 字符串 '0'/'1' 与 'true'/'false'
                 if (field === 'sound') {
-                    result.settings.soundEnabled = value !== 'false';
-                    result.settings.musicEnabled = value !== 'false';
+                    const enabled = value !== 'false' && value !== '0';
+                    result.settings.soundEnabled = enabled;
+                    result.settings.musicEnabled = enabled;
                 } else if (field === 'reduceFlash') {
-                    result.settings.reduceFlash = value === 'true';
+                    result.settings.reduceFlash = value === 'true' || value === '1';
                 } else if (field === 'reduceCameraMotion') {
-                    result.settings.reduceCameraMotion = value === 'true';
+                    result.settings.reduceCameraMotion = value === 'true' || value === '1';
                 } else if (field === 'bestRecord') {
                     try {
                         const record = JSON.parse(value);
-                        result.records.bestTime = record.time ?? 0;
-                        result.records.bestKills = record.kills ?? 0;
-                        result.records.bestLevel = record.level ?? 1;
+                        result.records.bestTime = Math.max(result.records.bestTime, Number(record.time) || 0);
+                        result.records.bestKills = Math.max(result.records.bestKills, Number(record.kills) || 0);
+                        result.records.bestLevel = Math.max(result.records.bestLevel, Number(record.level) || 1);
                     } catch {
                         // ignore
                     }
                 }
             } catch (err) {
                 console.warn(`[SaveService] legacy key ${key} read failed:`, err);
+            }
+        }
+        // 兼容按难度分键存储的旧版成绩（easy / hard / hell）
+        for (const diff of ['easy', 'hard', 'hell']) {
+            for (const diffKey of [`m0.best-record.v1.${diff}`, `m0.best-record.v1:${diff}`]) {
+                try {
+                    const value = await this.storage.getItem(diffKey);
+                    if (value === null || value === undefined) continue;
+                    hasLegacy = true;
+                    if (this.context.backupOldData) {
+                        await this.storage.setItem(`${diffKey}.backup`, value);
+                    }
+                    const record = JSON.parse(value);
+                    result.records.bestTime = Math.max(result.records.bestTime, Number(record.time) || 0);
+                    result.records.bestKills = Math.max(result.records.bestKills, Number(record.kills) || 0);
+                    result.records.bestLevel = Math.max(result.records.bestLevel, Number(record.level) || 1);
+                } catch {
+                    // ignore
+                }
             }
         }
         if (hasLegacy) {
