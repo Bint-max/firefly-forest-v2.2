@@ -5,15 +5,138 @@
     "shortName": "弹",
     "role": "single",
     "iconPath": "art/skills/skill-starlight",
-    "tags": ["projectile", "light"],
-    "performance": { "maxInstances": 30, "usePooling": true },
+    "tags": [
+      "projectile",
+      "light"
+    ],
+    "performance": {
+      "maxInstances": 30,
+      "usePooling": true
+    },
     "levels": [
-      { "level": 1, "name": "星辉弹", "description": "发射一枚星辉弹追踪最近敌人", "behaviors": [{ "type": "projectile", "interval": 0.45, "damage": 28, "range": 360, "speed": 760, "targetMode": "nearest", "pierce": 1 }] },
-      { "level": 2, "name": "星辉弹", "description": "伤害提升", "behaviors": [{ "type": "projectile", "interval": 0.45, "damage": 34, "range": 380, "speed": 760, "targetMode": "nearest", "pierce": 1 }] },
-      { "level": 3, "name": "星辉弹", "description": "获得穿透，可穿过 2 个敌人", "behaviors": [{ "type": "projectile", "interval": 0.45, "damage": 34, "range": 380, "speed": 760, "targetMode": "nearest", "pierce": 2, "tags": ["pierce"] }], "mechanicTags": ["穿透"] },
-      { "level": 4, "name": "星辉弹", "description": "伤害与射程提升", "behaviors": [{ "type": "projectile", "interval": 0.42, "damage": 42, "range": 400, "speed": 760, "targetMode": "nearest", "pierce": 2, "tags": ["pierce"] }] },
-      { "level": 5, "name": "星辉弹", "description": "双发星辉弹", "behaviors": [{ "type": "projectile", "interval": 0.42, "damage": 42, "range": 400, "speed": 760, "targetMode": "nearest", "pierce": 2, "tags": ["pierce", "double"] }], "mechanicTags": ["双发"] },
-      { "level": 6, "name": "星辉弹", "description": "终极：三发穿透星辉弹", "behaviors": [{ "type": "projectile", "interval": 0.38, "damage": 50, "range": 420, "speed": 760, "targetMode": "nearest", "pierce": 3, "tags": ["pierce", "triple"] }], "mechanicTags": ["三发", "可融合"] }
+      {
+        "level": 1,
+        "name": "星辉弹",
+        "description": "发射一枚星辉弹追踪最近敌人",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.34,
+            "damage": 38,
+            "range": 425,
+            "speed": 760,
+            "targetMode": "nearest",
+            "pierce": 2
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "星辉弹",
+        "description": "伤害提升",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.34,
+            "damage": 46,
+            "range": 448,
+            "speed": 760,
+            "targetMode": "nearest",
+            "pierce": 2
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "星辉弹",
+        "description": "获得穿透，可穿过 2 个敌人",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.34,
+            "damage": 46,
+            "range": 448,
+            "speed": 760,
+            "targetMode": "nearest",
+            "pierce": 3,
+            "tags": [
+              "pierce",
+              "double"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "穿透"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "星辉弹",
+        "description": "伤害与射程提升",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.32,
+            "damage": 57,
+            "range": 472,
+            "speed": 760,
+            "targetMode": "nearest",
+            "pierce": 3,
+            "tags": [
+              "pierce",
+              "double"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "星辉弹",
+        "description": "双发星辉弹",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.32,
+            "damage": 57,
+            "range": 472,
+            "speed": 760,
+            "targetMode": "nearest",
+            "pierce": 3,
+            "tags": [
+              "pierce",
+              "double",
+              "triple"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "双发"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "星辉弹",
+        "description": "终极：三发穿透星辉弹",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.29,
+            "damage": 68,
+            "range": 496,
+            "speed": 760,
+            "targetMode": "nearest",
+            "pierce": 4,
+            "tags": [
+              "pierce",
+              "triple"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "三发",
+          "可融合"
+        ]
+      }
     ]
   },
   "orbit": {
@@ -22,15 +145,109 @@
     "shortName": "环",
     "role": "group",
     "iconPath": "art/skills/skill-orbit",
-    "tags": ["orbit", "light"],
-    "performance": { "maxInstances": 6, "usePooling": true },
+    "tags": [
+      "orbit",
+      "light"
+    ],
+    "performance": {
+      "maxInstances": 6,
+      "usePooling": true
+    },
     "levels": [
-      { "level": 1, "name": "星环", "description": "2 枚星环围绕玩家旋转", "behaviors": [{ "type": "orbit", "interval": 1.5, "damage": 15, "range": 90, "targetMode": "allInRange" }] },
-      { "level": 2, "name": "星环", "description": "伤害提升", "behaviors": [{ "type": "orbit", "interval": 1.5, "damage": 20, "range": 95, "targetMode": "allInRange" }] },
-      { "level": 3, "name": "星环", "description": "增加至 3 枚", "behaviors": [{ "type": "orbit", "interval": 1.5, "damage": 20, "range": 95, "targetMode": "allInRange" }], "mechanicTags": ["+1 星环"] },
-      { "level": 4, "name": "星环", "description": "范围扩大", "behaviors": [{ "type": "orbit", "interval": 1.4, "damage": 26, "range": 110, "targetMode": "allInRange" }] },
-      { "level": 5, "name": "星环", "description": "增加至 4 枚", "behaviors": [{ "type": "orbit", "interval": 1.4, "damage": 26, "range": 110, "targetMode": "allInRange" }], "mechanicTags": ["+1 星环"] },
-      { "level": 6, "name": "星环", "description": "终极：5 枚大星环", "behaviors": [{ "type": "orbit", "interval": 1.2, "damage": 32, "range": 125, "targetMode": "allInRange" }], "mechanicTags": ["+1 星环", "可融合"] }
+      {
+        "level": 1,
+        "name": "星环",
+        "description": "2 枚星环围绕玩家旋转",
+        "behaviors": [
+          {
+            "type": "orbit",
+            "interval": 1.13,
+            "damage": 20,
+            "range": 106,
+            "targetMode": "allInRange"
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "星环",
+        "description": "伤害提升",
+        "behaviors": [
+          {
+            "type": "orbit",
+            "interval": 1.13,
+            "damage": 27,
+            "range": 112,
+            "targetMode": "allInRange"
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "星环",
+        "description": "增加至 3 枚",
+        "behaviors": [
+          {
+            "type": "orbit",
+            "interval": 1.13,
+            "damage": 27,
+            "range": 112,
+            "targetMode": "allInRange"
+          }
+        ],
+        "mechanicTags": [
+          "+1 星环"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "星环",
+        "description": "范围扩大",
+        "behaviors": [
+          {
+            "type": "orbit",
+            "interval": 1.05,
+            "damage": 35,
+            "range": 130,
+            "targetMode": "allInRange"
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "星环",
+        "description": "增加至 4 枚",
+        "behaviors": [
+          {
+            "type": "orbit",
+            "interval": 1.05,
+            "damage": 35,
+            "range": 130,
+            "targetMode": "allInRange"
+          }
+        ],
+        "mechanicTags": [
+          "+1 星环"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "星环",
+        "description": "终极：5 枚大星环",
+        "behaviors": [
+          {
+            "type": "orbit",
+            "interval": 0.9,
+            "damage": 43,
+            "range": 148,
+            "targetMode": "allInRange"
+          }
+        ],
+        "mechanicTags": [
+          "+1 星环",
+          "可融合"
+        ]
+      }
     ]
   },
   "pulse": {
@@ -39,15 +256,129 @@
     "shortName": "花",
     "role": "group",
     "iconPath": "art/skills/skill-pulse",
-    "tags": ["pulse", "nature"],
-    "performance": { "maxInstances": 5, "usePooling": true },
+    "tags": [
+      "pulse",
+      "nature"
+    ],
+    "performance": {
+      "maxInstances": 5,
+      "usePooling": true
+    },
     "levels": [
-      { "level": 1, "name": "脉冲花", "description": "周期释放脉冲伤害周围敌人", "behaviors": [{ "type": "pulse", "interval": 2.0, "damage": 22, "range": 160, "radius": 160, "targetMode": "allInRange" }] },
-      { "level": 2, "name": "脉冲花", "description": "伤害提升", "behaviors": [{ "type": "pulse", "interval": 2.0, "damage": 28, "range": 170, "radius": 170, "targetMode": "allInRange" }] },
-      { "level": 3, "name": "脉冲花", "description": "范围扩大并附带减速", "behaviors": [{ "type": "pulse", "interval": 2.0, "damage": 28, "range": 190, "radius": 190, "targetMode": "allInRange", "tags": ["slow"] }], "mechanicTags": ["减速"] },
-      { "level": 4, "name": "脉冲花", "description": "伤害与频率提升", "behaviors": [{ "type": "pulse", "interval": 1.7, "damage": 36, "range": 190, "radius": 190, "targetMode": "allInRange", "tags": ["slow"] }] },
-      { "level": 5, "name": "脉冲花", "description": "双脉冲", "behaviors": [{ "type": "pulse", "interval": 1.7, "damage": 36, "range": 200, "radius": 200, "targetMode": "allInRange", "tags": ["slow", "double"] }], "mechanicTags": ["双脉冲"] },
-      { "level": 6, "name": "脉冲花", "description": "终极：三重脉冲", "behaviors": [{ "type": "pulse", "interval": 1.5, "damage": 45, "range": 220, "radius": 220, "targetMode": "allInRange", "tags": ["slow", "triple"] }], "mechanicTags": ["三重脉冲", "可融合"] }
+      {
+        "level": 1,
+        "name": "脉冲花",
+        "description": "周期释放脉冲伤害周围敌人",
+        "behaviors": [
+          {
+            "type": "pulse",
+            "interval": 1.5,
+            "damage": 30,
+            "range": 189,
+            "radius": 189,
+            "targetMode": "allInRange"
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "脉冲花",
+        "description": "伤害提升",
+        "behaviors": [
+          {
+            "type": "pulse",
+            "interval": 1.5,
+            "damage": 38,
+            "range": 201,
+            "radius": 201,
+            "targetMode": "allInRange"
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "脉冲花",
+        "description": "范围扩大并附带减速",
+        "behaviors": [
+          {
+            "type": "pulse",
+            "interval": 1.5,
+            "damage": 38,
+            "range": 224,
+            "radius": 224,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "减速"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "脉冲花",
+        "description": "伤害与频率提升",
+        "behaviors": [
+          {
+            "type": "pulse",
+            "interval": 1.27,
+            "damage": 49,
+            "range": 224,
+            "radius": 224,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "脉冲花",
+        "description": "双脉冲",
+        "behaviors": [
+          {
+            "type": "pulse",
+            "interval": 1.27,
+            "damage": 49,
+            "range": 236,
+            "radius": 236,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow",
+              "double"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "双脉冲"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "脉冲花",
+        "description": "终极：三重脉冲",
+        "behaviors": [
+          {
+            "type": "pulse",
+            "interval": 1.13,
+            "damage": 61,
+            "range": 260,
+            "radius": 260,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow",
+              "triple"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "三重脉冲",
+          "可融合"
+        ]
+      }
     ]
   },
   "swift": {
@@ -56,15 +387,170 @@
     "shortName": "步",
     "role": "mobility",
     "iconPath": "art/skills/skill-swift",
-    "tags": ["passive", "wind"],
-    "performance": { "maxInstances": 1, "usePooling": false },
+    "tags": [
+      "passive",
+      "wind"
+    ],
+    "performance": {
+      "maxInstances": 1,
+      "usePooling": false
+    },
     "levels": [
-      { "level": 1, "name": "疾风步", "description": "移速 +10%", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "moveSpeed", "operation": "multiply", "value": 1.1 }] },
-      { "level": 2, "name": "疾风步", "description": "移速 +15%", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "moveSpeed", "operation": "multiply", "value": 1.15 }] },
-      { "level": 3, "name": "疾风步", "description": "移速 +20%，攻击速度 +10%", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "moveSpeed", "operation": "multiply", "value": 1.2 }, { "stat": "attackSpeed", "operation": "multiply", "value": 1.1 }], "mechanicTags": ["攻速"] },
-      { "level": 4, "name": "疾风步", "description": "移速 +25%，攻速 +15%", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "moveSpeed", "operation": "multiply", "value": 1.25 }, { "stat": "attackSpeed", "operation": "multiply", "value": 1.15 }] },
-      { "level": 5, "name": "疾风步", "description": "受伤后短暂移速爆发", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "moveSpeed", "operation": "multiply", "value": 1.3 }, { "stat": "attackSpeed", "operation": "multiply", "value": 1.2 }], "mechanicTags": ["受击加速"] },
-      { "level": 6, "name": "疾风步", "description": "终极：移速 +35%，攻速 +25%", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "moveSpeed", "operation": "multiply", "value": 1.35 }, { "stat": "attackSpeed", "operation": "multiply", "value": 1.25 }], "mechanicTags": ["可融合"] }
+      {
+        "level": 1,
+        "name": "疾风步",
+        "description": "移速 +10%",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.1
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "疾风步",
+        "description": "移速 +15%",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.15
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "疾风步",
+        "description": "移速 +20%，攻击速度 +10%",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.2
+          },
+          {
+            "stat": "attackSpeed",
+            "operation": "multiply",
+            "value": 1.1
+          }
+        ],
+        "mechanicTags": [
+          "攻速"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "疾风步",
+        "description": "移速 +25%，攻速 +15%",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.25
+          },
+          {
+            "stat": "attackSpeed",
+            "operation": "multiply",
+            "value": 1.15
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "疾风步",
+        "description": "受伤后短暂移速爆发",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.3
+          },
+          {
+            "stat": "attackSpeed",
+            "operation": "multiply",
+            "value": 1.2
+          }
+        ],
+        "mechanicTags": [
+          "受击加速"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "疾风步",
+        "description": "终极：移速 +35%，攻速 +25%",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "moveSpeed",
+            "operation": "multiply",
+            "value": 1.35
+          },
+          {
+            "stat": "attackSpeed",
+            "operation": "multiply",
+            "value": 1.25
+          }
+        ],
+        "mechanicTags": [
+          "可融合"
+        ]
+      }
     ]
   },
   "magnet": {
@@ -73,15 +559,170 @@
     "shortName": "磁",
     "role": "resource",
     "iconPath": "art/skills/skill-magnet",
-    "tags": ["passive", "cosmic"],
-    "performance": { "maxInstances": 1, "usePooling": false },
+    "tags": [
+      "passive",
+      "cosmic"
+    ],
+    "performance": {
+      "maxInstances": 1,
+      "usePooling": false
+    },
     "levels": [
-      { "level": 1, "name": "星尘磁力", "description": "拾取范围 +20%", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "pickupRadius", "operation": "multiply", "value": 1.2 }] },
-      { "level": 2, "name": "星尘磁力", "description": "拾取范围 +30%", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "pickupRadius", "operation": "multiply", "value": 1.3 }] },
-      { "level": 3, "name": "星尘磁力", "description": "拾取范围 +40%，经验获取 +10%", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "pickupRadius", "operation": "multiply", "value": 1.4 }, { "stat": "xpGain", "operation": "multiply", "value": 1.1 }], "mechanicTags": ["经验加成"] },
-      { "level": 4, "name": "星尘磁力", "description": "拾取范围 +50%", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "pickupRadius", "operation": "multiply", "value": 1.5 }, { "stat": "xpGain", "operation": "multiply", "value": 1.1 }] },
-      { "level": 5, "name": "星尘磁力", "description": "拾取时概率额外星屑", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "pickupRadius", "operation": "multiply", "value": 1.6 }, { "stat": "xpGain", "operation": "multiply", "value": 1.15 }], "mechanicTags": ["星屑加成"] },
-      { "level": 6, "name": "星尘磁力", "description": "终极：大幅扩大拾取与经验加成", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "pickupRadius", "operation": "multiply", "value": 1.8 }, { "stat": "xpGain", "operation": "multiply", "value": 1.25 }], "mechanicTags": ["可融合"] }
+      {
+        "level": 1,
+        "name": "星尘磁力",
+        "description": "拾取范围 +20%",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.2
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "星尘磁力",
+        "description": "拾取范围 +30%",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.3
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "星尘磁力",
+        "description": "拾取范围 +40%，经验获取 +10%",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.4
+          },
+          {
+            "stat": "xpGain",
+            "operation": "multiply",
+            "value": 1.1
+          }
+        ],
+        "mechanicTags": [
+          "经验加成"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "星尘磁力",
+        "description": "拾取范围 +50%",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.5
+          },
+          {
+            "stat": "xpGain",
+            "operation": "multiply",
+            "value": 1.1
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "星尘磁力",
+        "description": "拾取时概率额外星屑",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.6
+          },
+          {
+            "stat": "xpGain",
+            "operation": "multiply",
+            "value": 1.15
+          }
+        ],
+        "mechanicTags": [
+          "星屑加成"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "星尘磁力",
+        "description": "终极：大幅扩大拾取与经验加成",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "pickupRadius",
+            "operation": "multiply",
+            "value": 1.8
+          },
+          {
+            "stat": "xpGain",
+            "operation": "multiply",
+            "value": 1.25
+          }
+        ],
+        "mechanicTags": [
+          "可融合"
+        ]
+      }
     ]
   },
   "vitality": {
@@ -90,15 +731,160 @@
     "shortName": "护",
     "role": "survival",
     "iconPath": "art/skills/skill-vitality",
-    "tags": ["passive", "life"],
-    "performance": { "maxInstances": 1, "usePooling": false },
+    "tags": [
+      "passive",
+      "life"
+    ],
+    "performance": {
+      "maxInstances": 1,
+      "usePooling": false
+    },
     "levels": [
-      { "level": 1, "name": "生命护符", "description": "最大生命 +15", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "maxHp", "operation": "add", "value": 15 }] },
-      { "level": 2, "name": "生命护符", "description": "最大生命 +25", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "maxHp", "operation": "add", "value": 25 }] },
-      { "level": 3, "name": "生命护符", "description": "最大生命 +35，每秒回复 1 生命", "behaviors": [{ "type": "aura", "interval": 1, "damage": -1, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "maxHp", "operation": "add", "value": 35 }], "mechanicTags": ["生命回复"] },
-      { "level": 4, "name": "生命护符", "description": "最大生命 +50，回复增强", "behaviors": [{ "type": "aura", "interval": 1, "damage": -2, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "maxHp", "operation": "add", "value": 50 }] },
-      { "level": 5, "name": "生命护符", "description": "受击时概率触发护盾", "behaviors": [{ "type": "aura", "interval": 1, "damage": -2, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "maxHp", "operation": "add", "value": 65 }, { "stat": "shield", "operation": "add", "value": 5 }], "mechanicTags": ["受击护盾"] },
-      { "level": 6, "name": "生命护符", "description": "终极：大量生命与护盾", "behaviors": [{ "type": "aura", "interval": 1, "damage": -3, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "maxHp", "operation": "add", "value": 85 }, { "stat": "shield", "operation": "add", "value": 10 }], "mechanicTags": ["可融合"] }
+      {
+        "level": 1,
+        "name": "生命护符",
+        "description": "最大生命 +15",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 15
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "生命护符",
+        "description": "最大生命 +25",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 25
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "生命护符",
+        "description": "最大生命 +35，每秒回复 1 生命",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.75,
+            "damage": -1,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 35
+          }
+        ],
+        "mechanicTags": [
+          "生命回复"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "生命护符",
+        "description": "最大生命 +50，回复增强",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.75,
+            "damage": -2,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 50
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "生命护符",
+        "description": "受击时概率触发护盾",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.75,
+            "damage": -2,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 65
+          },
+          {
+            "stat": "shield",
+            "operation": "add",
+            "value": 5
+          }
+        ],
+        "mechanicTags": [
+          "受击护盾"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "生命护符",
+        "description": "终极：大量生命与护盾",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.75,
+            "damage": -3,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "maxHp",
+            "operation": "add",
+            "value": 85
+          },
+          {
+            "stat": "shield",
+            "operation": "add",
+            "value": 10
+          }
+        ],
+        "mechanicTags": [
+          "可融合"
+        ]
+      }
     ]
   },
   "moonblade": {
@@ -107,15 +893,135 @@
     "shortName": "月",
     "role": "group",
     "iconPath": "art/skills/skill-moonblade",
-    "tags": ["projectile", "cosmic"],
-    "performance": { "maxInstances": 20, "usePooling": true },
+    "tags": [
+      "projectile",
+      "cosmic"
+    ],
+    "performance": {
+      "maxInstances": 20,
+      "usePooling": true
+    },
     "levels": [
-      { "level": 1, "name": "月牙回旋", "description": "投掷一枚回旋月刃", "behaviors": [{ "type": "projectile", "interval": 1.2, "damage": 30, "range": 280, "speed": 500, "targetMode": "nearest", "pierce": 3 }] },
-      { "level": 2, "name": "月牙回旋", "description": "伤害提升", "behaviors": [{ "type": "projectile", "interval": 1.2, "damage": 38, "range": 300, "speed": 520, "targetMode": "nearest", "pierce": 3 }] },
-      { "level": 3, "name": "月牙回旋", "description": "月刃可弹射一次", "behaviors": [{ "type": "projectile", "interval": 1.2, "damage": 38, "range": 300, "speed": 520, "targetMode": "nearest", "pierce": 3, "tags": ["bounce"] }], "mechanicTags": ["弹射"] },
-      { "level": 4, "name": "月牙回旋", "description": "伤害与范围提升", "behaviors": [{ "type": "projectile", "interval": 1.1, "damage": 46, "range": 320, "speed": 540, "targetMode": "nearest", "pierce": 4, "tags": ["bounce"] }] },
-      { "level": 5, "name": "月牙回旋", "description": "双月刃", "behaviors": [{ "type": "projectile", "interval": 1.1, "damage": 46, "range": 320, "speed": 540, "targetMode": "nearest", "pierce": 4, "tags": ["bounce", "double"] }], "mechanicTags": ["双发"] },
-      { "level": 6, "name": "月牙回旋", "description": "终极：三月刃连环弹射", "behaviors": [{ "type": "projectile", "interval": 1.0, "damage": 55, "range": 340, "speed": 560, "targetMode": "nearest", "pierce": 5, "tags": ["bounce", "triple"] }], "mechanicTags": ["三发", "可融合"] }
+      {
+        "level": 1,
+        "name": "月牙回旋",
+        "description": "投掷一枚回旋月刃",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.9,
+            "damage": 41,
+            "range": 330,
+            "speed": 500,
+            "targetMode": "nearest",
+            "pierce": 4
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "月牙回旋",
+        "description": "伤害提升",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.9,
+            "damage": 51,
+            "range": 354,
+            "speed": 520,
+            "targetMode": "nearest",
+            "pierce": 4
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "月牙回旋",
+        "description": "月刃可弹射一次",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.9,
+            "damage": 51,
+            "range": 354,
+            "speed": 520,
+            "targetMode": "nearest",
+            "pierce": 4,
+            "tags": [
+              "bounce"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "弹射"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "月牙回旋",
+        "description": "伤害与范围提升",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.83,
+            "damage": 62,
+            "range": 378,
+            "speed": 540,
+            "targetMode": "nearest",
+            "pierce": 5,
+            "tags": [
+              "bounce"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "月牙回旋",
+        "description": "双月刃",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.83,
+            "damage": 62,
+            "range": 378,
+            "speed": 540,
+            "targetMode": "nearest",
+            "pierce": 5,
+            "tags": [
+              "bounce",
+              "double"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "双发"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "月牙回旋",
+        "description": "终极：三月刃连环弹射",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.75,
+            "damage": 74,
+            "range": 401,
+            "speed": 560,
+            "targetMode": "nearest",
+            "pierce": 6,
+            "tags": [
+              "bounce",
+              "triple"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "三发",
+          "可融合"
+        ]
+      }
     ]
   },
   "thunder": {
@@ -124,15 +1030,140 @@
     "shortName": "雷",
     "role": "group",
     "iconPath": "art/skills/skill-thunder",
-    "tags": ["projectile", "lightning"],
-    "performance": { "maxInstances": 20, "usePooling": true },
+    "tags": [
+      "projectile",
+      "lightning"
+    ],
+    "performance": {
+      "maxInstances": 20,
+      "usePooling": true
+    },
     "levels": [
-      { "level": 1, "name": "雷铃连锁", "description": "释放可连锁 2 个敌人的雷电", "behaviors": [{ "type": "projectile", "interval": 1.5, "damage": 24, "range": 320, "speed": 900, "targetMode": "nearest", "pierce": 2, "tags": ["chain"] }] },
-      { "level": 2, "name": "雷铃连锁", "description": "伤害提升", "behaviors": [{ "type": "projectile", "interval": 1.5, "damage": 30, "range": 340, "speed": 900, "targetMode": "nearest", "pierce": 2, "tags": ["chain"] }] },
-      { "level": 3, "name": "雷铃连锁", "description": "连锁次数 +1", "behaviors": [{ "type": "projectile", "interval": 1.5, "damage": 30, "range": 340, "speed": 900, "targetMode": "nearest", "pierce": 3, "tags": ["chain"] }], "mechanicTags": ["+1 连锁"] },
-      { "level": 4, "name": "雷铃连锁", "description": "伤害与连锁提升", "behaviors": [{ "type": "projectile", "interval": 1.3, "damage": 38, "range": 360, "speed": 900, "targetMode": "nearest", "pierce": 3, "tags": ["chain"] }] },
-      { "level": 5, "name": "雷铃连锁", "description": "连锁后附带短暂眩晕", "behaviors": [{ "type": "projectile", "interval": 1.3, "damage": 38, "range": 360, "speed": 900, "targetMode": "nearest", "pierce": 3, "tags": ["chain", "stun"] }], "mechanicTags": ["眩晕"] },
-      { "level": 6, "name": "雷铃连锁", "description": "终极：大范围高伤连锁", "behaviors": [{ "type": "projectile", "interval": 1.1, "damage": 48, "range": 400, "speed": 900, "targetMode": "nearest", "pierce": 4, "tags": ["chain", "stun"] }], "mechanicTags": ["可融合"] }
+      {
+        "level": 1,
+        "name": "雷铃连锁",
+        "description": "释放可连锁 2 个敌人的雷电",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 1.13,
+            "damage": 32,
+            "range": 378,
+            "speed": 900,
+            "targetMode": "nearest",
+            "pierce": 3,
+            "tags": [
+              "chain"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "雷铃连锁",
+        "description": "伤害提升",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 1.13,
+            "damage": 41,
+            "range": 401,
+            "speed": 900,
+            "targetMode": "nearest",
+            "pierce": 3,
+            "tags": [
+              "chain"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "雷铃连锁",
+        "description": "连锁次数 +1",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 1.13,
+            "damage": 41,
+            "range": 401,
+            "speed": 900,
+            "targetMode": "nearest",
+            "pierce": 4,
+            "tags": [
+              "chain"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "+1 连锁"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "雷铃连锁",
+        "description": "伤害与连锁提升",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.98,
+            "damage": 51,
+            "range": 425,
+            "speed": 900,
+            "targetMode": "nearest",
+            "pierce": 4,
+            "tags": [
+              "chain"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "雷铃连锁",
+        "description": "连锁后附带短暂眩晕",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.98,
+            "damage": 51,
+            "range": 425,
+            "speed": 900,
+            "targetMode": "nearest",
+            "pierce": 4,
+            "tags": [
+              "chain",
+              "stun"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "眩晕"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "雷铃连锁",
+        "description": "终极：大范围高伤连锁",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.83,
+            "damage": 65,
+            "range": 472,
+            "speed": 900,
+            "targetMode": "nearest",
+            "pierce": 5,
+            "tags": [
+              "chain",
+              "stun"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "可融合"
+        ]
+      }
     ]
   },
   "lantern": {
@@ -141,15 +1172,109 @@
     "shortName": "灯",
     "role": "group",
     "iconPath": "art/skills/skill-lantern",
-    "tags": ["summon", "nature"],
-    "performance": { "maxInstances": 4, "usePooling": true },
+    "tags": [
+      "summon",
+      "nature"
+    ],
+    "performance": {
+      "maxInstances": 4,
+      "usePooling": true
+    },
     "levels": [
-      { "level": 1, "name": "森灵灯柱", "description": "召唤 1 根灯柱自动射击附近敌人", "behaviors": [{ "type": "summon", "interval": 1.8, "damage": 20, "range": 300, "targetMode": "nearest" }] },
-      { "level": 2, "name": "森灵灯柱", "description": "灯柱伤害提升", "behaviors": [{ "type": "summon", "interval": 1.8, "damage": 26, "range": 320, "targetMode": "nearest" }] },
-      { "level": 3, "name": "森灵灯柱", "description": "增加至 2 根灯柱", "behaviors": [{ "type": "summon", "interval": 1.8, "damage": 26, "range": 320, "targetMode": "nearest" }], "mechanicTags": ["+1 灯柱"] },
-      { "level": 4, "name": "森灵灯柱", "description": "灯柱攻击速度提升", "behaviors": [{ "type": "summon", "interval": 1.5, "damage": 32, "range": 340, "targetMode": "nearest" }] },
-      { "level": 5, "name": "森灵灯柱", "description": "增加至 3 根灯柱", "behaviors": [{ "type": "summon", "interval": 1.5, "damage": 32, "range": 340, "targetMode": "nearest" }], "mechanicTags": ["+1 灯柱"] },
-      { "level": 6, "name": "森灵灯柱", "description": "终极：4 根高速灯柱", "behaviors": [{ "type": "summon", "interval": 1.2, "damage": 40, "range": 360, "targetMode": "nearest" }], "mechanicTags": ["+1 灯柱", "可融合"] }
+      {
+        "level": 1,
+        "name": "森灵灯柱",
+        "description": "召唤 1 根灯柱自动射击附近敌人",
+        "behaviors": [
+          {
+            "type": "summon",
+            "interval": 1.35,
+            "damage": 27,
+            "range": 354,
+            "targetMode": "nearest"
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "森灵灯柱",
+        "description": "灯柱伤害提升",
+        "behaviors": [
+          {
+            "type": "summon",
+            "interval": 1.35,
+            "damage": 35,
+            "range": 378,
+            "targetMode": "nearest"
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "森灵灯柱",
+        "description": "增加至 2 根灯柱",
+        "behaviors": [
+          {
+            "type": "summon",
+            "interval": 1.35,
+            "damage": 35,
+            "range": 378,
+            "targetMode": "nearest"
+          }
+        ],
+        "mechanicTags": [
+          "+1 灯柱"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "森灵灯柱",
+        "description": "灯柱攻击速度提升",
+        "behaviors": [
+          {
+            "type": "summon",
+            "interval": 1.13,
+            "damage": 43,
+            "range": 401,
+            "targetMode": "nearest"
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "森灵灯柱",
+        "description": "增加至 3 根灯柱",
+        "behaviors": [
+          {
+            "type": "summon",
+            "interval": 1.13,
+            "damage": 43,
+            "range": 401,
+            "targetMode": "nearest"
+          }
+        ],
+        "mechanicTags": [
+          "+1 灯柱"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "森灵灯柱",
+        "description": "终极：4 根高速灯柱",
+        "behaviors": [
+          {
+            "type": "summon",
+            "interval": 0.9,
+            "damage": 54,
+            "range": 425,
+            "targetMode": "nearest"
+          }
+        ],
+        "mechanicTags": [
+          "+1 灯柱",
+          "可融合"
+        ]
+      }
     ]
   },
   "frost": {
@@ -158,15 +1283,128 @@
     "shortName": "霜",
     "role": "control",
     "iconPath": "art/skills/skill-frost",
-    "tags": ["aura", "ice"],
-    "performance": { "maxInstances": 1, "usePooling": false },
+    "tags": [
+      "aura",
+      "ice"
+    ],
+    "performance": {
+      "maxInstances": 1,
+      "usePooling": false
+    },
     "levels": [
-      { "level": 1, "name": "糖霜环域", "description": "周围敌人减速 15%", "behaviors": [{ "type": "aura", "interval": 0.5, "damage": 5, "range": 180, "targetMode": "allInRange", "tags": ["slow"] }] },
-      { "level": 2, "name": "糖霜环域", "description": "减速 20%，伤害提升", "behaviors": [{ "type": "aura", "interval": 0.5, "damage": 8, "range": 190, "targetMode": "allInRange", "tags": ["slow"] }] },
-      { "level": 3, "name": "糖霜环域", "description": "减速 25%，范围扩大", "behaviors": [{ "type": "aura", "interval": 0.5, "damage": 8, "range": 210, "targetMode": "allInRange", "tags": ["slow"] }], "mechanicTags": ["范围扩大"] },
-      { "level": 4, "name": "糖霜环域", "description": "减速 30%，伤害提升", "behaviors": [{ "type": "aura", "interval": 0.4, "damage": 12, "range": 210, "targetMode": "allInRange", "tags": ["slow"] }] },
-      { "level": 5, "name": "糖霜环域", "description": "敌人进入霜域有概率冻结", "behaviors": [{ "type": "aura", "interval": 0.4, "damage": 12, "range": 230, "targetMode": "allInRange", "tags": ["slow", "freeze"] }], "mechanicTags": ["冻结"] },
-      { "level": 6, "name": "糖霜环域", "description": "终极：大范围强减速与冻结", "behaviors": [{ "type": "aura", "interval": 0.3, "damage": 16, "range": 250, "targetMode": "allInRange", "tags": ["slow", "freeze"] }], "mechanicTags": ["可融合"] }
+      {
+        "level": 1,
+        "name": "糖霜环域",
+        "description": "周围敌人减速 15%",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.38,
+            "damage": 7,
+            "range": 212,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "糖霜环域",
+        "description": "减速 20%，伤害提升",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.38,
+            "damage": 11,
+            "range": 224,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "糖霜环域",
+        "description": "减速 25%，范围扩大",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.38,
+            "damage": 11,
+            "range": 248,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "范围扩大"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "糖霜环域",
+        "description": "减速 30%，伤害提升",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.3,
+            "damage": 16,
+            "range": 248,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "糖霜环域",
+        "description": "敌人进入霜域有概率冻结",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.3,
+            "damage": 16,
+            "range": 271,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow",
+              "freeze"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "冻结"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "糖霜环域",
+        "description": "终极：大范围强减速与冻结",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 0.22,
+            "damage": 22,
+            "range": 295,
+            "targetMode": "allInRange",
+            "tags": [
+              "slow",
+              "freeze"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "可融合"
+        ]
+      }
     ]
   },
   "fountain": {
@@ -175,15 +1413,134 @@
     "shortName": "泉",
     "role": "group",
     "iconPath": "art/skills/skill-fountain",
-    "tags": ["projectile", "cosmic"],
-    "performance": { "maxInstances": 40, "usePooling": true },
+    "tags": [
+      "projectile",
+      "cosmic"
+    ],
+    "performance": {
+      "maxInstances": 40,
+      "usePooling": true
+    },
     "levels": [
-      { "level": 1, "name": "星屑喷泉", "description": "向四周喷射星屑", "behaviors": [{ "type": "projectile", "interval": 1.6, "damage": 14, "range": 220, "speed": 400, "targetMode": "random", "pierce": 2 }] },
-      { "level": 2, "name": "星屑喷泉", "description": "伤害提升", "behaviors": [{ "type": "projectile", "interval": 1.6, "damage": 18, "range": 230, "speed": 420, "targetMode": "random", "pierce": 2 }] },
-      { "level": 3, "name": "星屑喷泉", "description": "喷射数量 +2", "behaviors": [{ "type": "projectile", "interval": 1.6, "damage": 18, "range": 230, "speed": 420, "targetMode": "random", "pierce": 2, "tags": ["more"] }], "mechanicTags": ["更多弹丸"] },
-      { "level": 4, "name": "星屑喷泉", "description": "伤害与范围提升", "behaviors": [{ "type": "projectile", "interval": 1.4, "damage": 22, "range": 250, "speed": 440, "targetMode": "random", "pierce": 3, "tags": ["more"] }] },
-      { "level": 5, "name": "星屑喷泉", "description": "星屑命中后分裂", "behaviors": [{ "type": "projectile", "interval": 1.4, "damage": 22, "range": 250, "speed": 440, "targetMode": "random", "pierce": 3, "tags": ["more", "split"] }], "mechanicTags": ["分裂"] },
-      { "level": 6, "name": "星屑喷泉", "description": "终极：大量分裂星屑", "behaviors": [{ "type": "projectile", "interval": 1.2, "damage": 28, "range": 270, "speed": 460, "targetMode": "random", "pierce": 4, "tags": ["more", "split"] }], "mechanicTags": ["可融合"] }
+      {
+        "level": 1,
+        "name": "星屑喷泉",
+        "description": "向四周喷射星屑",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 1.2,
+            "damage": 19,
+            "range": 260,
+            "speed": 400,
+            "targetMode": "random",
+            "pierce": 3
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "星屑喷泉",
+        "description": "伤害提升",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 1.2,
+            "damage": 24,
+            "range": 271,
+            "speed": 420,
+            "targetMode": "random",
+            "pierce": 3
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "星屑喷泉",
+        "description": "喷射数量 +2",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 1.2,
+            "damage": 24,
+            "range": 271,
+            "speed": 420,
+            "targetMode": "random",
+            "pierce": 3,
+            "tags": [
+              "more"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "更多弹丸"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "星屑喷泉",
+        "description": "伤害与范围提升",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 1.05,
+            "damage": 30,
+            "range": 295,
+            "speed": 440,
+            "targetMode": "random",
+            "pierce": 4,
+            "tags": [
+              "more"
+            ]
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "星屑喷泉",
+        "description": "星屑命中后分裂",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 1.05,
+            "damage": 30,
+            "range": 295,
+            "speed": 440,
+            "targetMode": "random",
+            "pierce": 4,
+            "tags": [
+              "more",
+              "split"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "分裂"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "星屑喷泉",
+        "description": "终极：大量分裂星屑",
+        "behaviors": [
+          {
+            "type": "projectile",
+            "interval": 0.9,
+            "damage": 38,
+            "range": 319,
+            "speed": 460,
+            "targetMode": "random",
+            "pierce": 5,
+            "tags": [
+              "more",
+              "split"
+            ]
+          }
+        ],
+        "mechanicTags": [
+          "可融合"
+        ]
+      }
     ]
   },
   "bubble": {
@@ -192,15 +1549,150 @@
     "shortName": "泡",
     "role": "survival",
     "iconPath": "art/skills/skill-bubble",
-    "tags": ["passive", "shield"],
-    "performance": { "maxInstances": 5, "usePooling": true },
+    "tags": [
+      "passive",
+      "shield"
+    ],
+    "performance": {
+      "maxInstances": 5,
+      "usePooling": true
+    },
     "levels": [
-      { "level": 1, "name": "泡泡糖盾", "description": "获得 10 点护盾，被击破后重生", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "shield", "operation": "add", "value": 10 }] },
-      { "level": 2, "name": "泡泡糖盾", "description": "护盾 +20", "behaviors": [{ "type": "passive", "interval": 0, "damage": 0, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "shield", "operation": "add", "value": 20 }] },
-      { "level": 3, "name": "泡泡糖盾", "description": "护盾 +30，重生速度加快", "behaviors": [{ "type": "aura", "interval": 5, "damage": -5, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "shield", "operation": "add", "value": 30 }], "mechanicTags": ["护盾回复"] },
-      { "level": 4, "name": "泡泡糖盾", "description": "护盾 +45", "behaviors": [{ "type": "aura", "interval": 4, "damage": -5, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "shield", "operation": "add", "value": 45 }] },
-      { "level": 5, "name": "泡泡糖盾", "description": "护盾 +60，受击反弹伤害", "behaviors": [{ "type": "aura", "interval": 4, "damage": -8, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "shield", "operation": "add", "value": 60 }], "mechanicTags": ["反伤"] },
-      { "level": 6, "name": "泡泡糖盾", "description": "终极：大量护盾与快速回复", "behaviors": [{ "type": "aura", "interval": 3, "damage": -10, "range": 0, "targetMode": "none" }], "statContributions": [{ "stat": "shield", "operation": "add", "value": 80 }], "mechanicTags": ["可融合"] }
+      {
+        "level": 1,
+        "name": "泡泡糖盾",
+        "description": "获得 10 点护盾，被击破后重生",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "shield",
+            "operation": "add",
+            "value": 10
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "name": "泡泡糖盾",
+        "description": "护盾 +20",
+        "behaviors": [
+          {
+            "type": "passive",
+            "interval": 0,
+            "damage": 0,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "shield",
+            "operation": "add",
+            "value": 20
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "name": "泡泡糖盾",
+        "description": "护盾 +30，重生速度加快",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 3.75,
+            "damage": -5,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "shield",
+            "operation": "add",
+            "value": 30
+          }
+        ],
+        "mechanicTags": [
+          "护盾回复"
+        ]
+      },
+      {
+        "level": 4,
+        "name": "泡泡糖盾",
+        "description": "护盾 +45",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 3,
+            "damage": -5,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "shield",
+            "operation": "add",
+            "value": 45
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "name": "泡泡糖盾",
+        "description": "护盾 +60，受击反弹伤害",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 3,
+            "damage": -8,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "shield",
+            "operation": "add",
+            "value": 60
+          }
+        ],
+        "mechanicTags": [
+          "反伤"
+        ]
+      },
+      {
+        "level": 6,
+        "name": "泡泡糖盾",
+        "description": "终极：大量护盾与快速回复",
+        "behaviors": [
+          {
+            "type": "aura",
+            "interval": 2.25,
+            "damage": -10,
+            "range": 0,
+            "targetMode": "none"
+          }
+        ],
+        "statContributions": [
+          {
+            "stat": "shield",
+            "operation": "add",
+            "value": 80
+          }
+        ],
+        "mechanicTags": [
+          "可融合"
+        ]
+      }
     ]
   }
 }

@@ -4,27 +4,41 @@
     "startSeconds": 0,
     "endSeconds": 120,
     "enemyWeights": {
-      "chaser": 70,
-      "runner": 30,
+      "chaser": 65,
+      "runner": 35,
       "brute": 0
     },
-    "spawnRate": 1.0,
+    "spawnRate": 1.75,
     "eliteChance": 0,
-    "targetCountMultiplier": 1.0,
+    "targetCountMultiplier": 1.35,
     "enabled": true
   },
   {
     "id": "mid_game",
     "startSeconds": 120,
-    "endSeconds": 600,
+    "endSeconds": 300,
     "enemyWeights": {
-      "chaser": 55,
-      "runner": 35,
+      "chaser": 52,
+      "runner": 38,
       "brute": 10
     },
-    "spawnRate": 1.2,
-    "eliteChance": 0.05,
-    "targetCountMultiplier": 1.0,
+    "spawnRate": 2.4,
+    "eliteChance": 0.08,
+    "targetCountMultiplier": 1.65,
+    "enabled": true
+  },
+  {
+    "id": "swarm_surge",
+    "startSeconds": 300,
+    "endSeconds": 600,
+    "enemyWeights": {
+      "chaser": 45,
+      "runner": 38,
+      "brute": 17
+    },
+    "spawnRate": 3.2,
+    "eliteChance": 0.12,
+    "targetCountMultiplier": 2.0,
     "enabled": true
   },
   {
@@ -32,13 +46,13 @@
     "startSeconds": 600,
     "endSeconds": null,
     "enemyWeights": {
-      "chaser": 45,
-      "runner": 35,
-      "brute": 20
+      "chaser": 40,
+      "runner": 38,
+      "brute": 22
     },
-    "spawnRate": 1.5,
-    "eliteChance": 0.1,
-    "targetCountMultiplier": 1.0,
+    "spawnRate": 4.0,
+    "eliteChance": 0.18,
+    "targetCountMultiplier": 2.4,
     "enabled": true
   }
 ]

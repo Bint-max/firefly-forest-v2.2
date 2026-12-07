@@ -2,34 +2,34 @@
   "chaser": {
     "id": "chaser",
     "role": "melee_chaser",
-    "hp": 28,
-    "moveSpeed": 72,
+    "hp": 22,
+    "moveSpeed": 76,
     "contactDamage": 6,
     "radius": 16,
-    "xpReward": 1,
-    "stardustReward": 1,
+    "xpReward": 2,
+    "stardustReward": 2,
     "enabled": true
   },
   "runner": {
     "id": "runner",
     "role": "melee_rusher",
-    "hp": 18,
-    "moveSpeed": 118,
+    "hp": 15,
+    "moveSpeed": 128,
     "contactDamage": 5,
     "radius": 14,
-    "xpReward": 1,
-    "stardustReward": 1,
+    "xpReward": 2,
+    "stardustReward": 2,
     "enabled": true
   },
   "brute": {
     "id": "brute",
     "role": "melee_tank",
-    "hp": 160,
-    "moveSpeed": 48,
+    "hp": 135,
+    "moveSpeed": 52,
     "contactDamage": 12,
     "radius": 26,
-    "xpReward": 5,
-    "stardustReward": 5,
+    "xpReward": 10,
+    "stardustReward": 8,
     "enabled": true
   }
 }

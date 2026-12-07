@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "gameplayVersion": "2.2.0",
   "configRevision": 1,
-  "shopIntervalSeconds": 150,
-  "firstShopSeconds": 150,
+  "shopIntervalSeconds": 120,
+  "firstShopSeconds": 90,
   "maxVouchers": 3,
   "items": [
     {
