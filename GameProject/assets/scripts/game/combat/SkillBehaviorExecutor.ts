@@ -114,7 +114,9 @@ export class SkillBehaviorExecutor {
 
                 if (behavior.type === 'pulse' || behavior.type === 'aura') {
                     const radius = behavior.radius ?? behavior.range ?? 140;
-                    totalHits += this.applyCircleHit(playerPos, radius, finalDamage, cdKey, targets, effectiveTimeMs);
+                    const hits = this.applyCircleHit(playerPos, radius, finalDamage, cdKey, targets, effectiveTimeMs);
+                    totalHits += hits;
+                    this.emitBehaviorVfx(keyPrefix, behavior.type, playerPos, playerPos, radius, effectiveTimeMs);
                 } else if (behavior.type === 'orbit') {
                     const orbitRadius = behavior.range > 0 ? behavior.range : 110;
                     const prevAngle = this.orbitAngles.get(cdKey) ?? 0;
@@ -126,6 +128,7 @@ export class SkillBehaviorExecutor {
                     };
                     const hitRadius = behavior.radius ?? 48;
                     totalHits += this.applyCircleHit(orbPos, hitRadius, finalDamage, cdKey, targets, effectiveTimeMs);
+                    this.emitBehaviorVfx(keyPrefix, 'orbit', playerPos, orbPos, orbitRadius, effectiveTimeMs);
                 } else if (behavior.type === 'summon') {
                     const range = behavior.range > 0 ? behavior.range : 320;
                     const nearest = this.findNearestTarget(playerPos, range, targets);
@@ -133,6 +136,7 @@ export class SkillBehaviorExecutor {
                         nearest.applyDamage(finalDamage, cdKey);
                         totalHits += 1;
                         this.emitBehaviorHit(cdKey, nearest.uid, finalDamage, effectiveTimeMs);
+                        this.emitBehaviorVfx(keyPrefix, 'summon', playerPos, nearest.position, range, effectiveTimeMs);
                     }
                 }
             }
@@ -186,6 +190,34 @@ export class SkillBehaviorExecutor {
             sourceId,
             type: 'skill_behavior_hit',
             payload: { sourceId, targetUid, damage },
+        });
+    }
+
+    private emitBehaviorVfx(
+        keyPrefix: string,
+        behaviorType: 'pulse' | 'aura' | 'orbit' | 'summon',
+        origin: Vec2,
+        target: Vec2,
+        radius: number,
+        effectiveTimeMs: number
+    ): void {
+        const skillId = keyPrefix.split(':')[1] ?? keyPrefix;
+        this.bus.emit({
+            eventId: `skill-vfx-${keyPrefix}-${effectiveTimeMs}`,
+            runId: '',
+            effectiveTimeMs,
+            sourceId: 'SkillBehaviorExecutor',
+            type: 'skill_vfx',
+            payload: {
+                skillId,
+                isFusion: keyPrefix.startsWith('fusion:'),
+                behaviorType,
+                originX: origin.x,
+                originY: origin.y,
+                targetX: target.x,
+                targetY: target.y,
+                radius,
+            },
         });
     }
 }

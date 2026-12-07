@@ -241,10 +241,31 @@ export class V22MainApp extends Component implements IUIRenderer {
 
     private bindAudioEvents(): void {
         const bus = this.facade.runtime.bus;
-        bus.on('enemy_killed', () => this.audio.play('kill', 0.55));
+        bus.on('enemy_killed', (event) => {
+            this.audio.play('kill', 0.55);
+            const p = event.payload as { position?: { x: number; y: number } } | undefined;
+            if (p?.position) {
+                this.battleView.pushKillBurst(p.position.x, p.position.y);
+            }
+        });
         bus.on('player_damaged', () => this.audio.play('hurt', 0.7));
         bus.on('player_leveled_up', () => this.audio.play('upgrade', 0.8));
         bus.on('skill_behavior_hit', () => this.audio.playRandomHit());
+        bus.on('skill_vfx', (event) => {
+            const p = event.payload as
+                | {
+                      skillId: string;
+                      isFusion?: boolean;
+                      behaviorType: string;
+                      originX: number;
+                      originY: number;
+                      targetX: number;
+                      targetY: number;
+                      radius: number;
+                  }
+                | undefined;
+            if (p) this.battleView.pushSkillVfx(p);
+        });
     }
 
     private bindTouchMove(): void {

@@ -329,37 +329,107 @@ export class V22ScreenViews {
                     container.addChild(stageCard);
                 }
 
-                // 底部基础 6 槽与独立融合技能栏
+                // 底部基础 6 格圆角技能图标槽（替代旧版纯文字条，满级亮萤火金框 MAX）
                 const baseBar = StorybookUIKit.createStorybookCard('BaseSkillBar', {
                     width: els.baseSkillBar.width,
                     height: els.baseSkillBar.height,
-                    radius: 16,
+                    radius: 18,
                     fillHex: UI_PALETTE.bgDeepPlum,
-                    fillAlpha: 175,
+                    fillAlpha: 185,
                     borderHex: UI_PALETTE.panelBorderSoft,
                     topHighlight: false,
                 });
                 baseBar.setPosition(toCanvasPos(els.baseSkillBar, w, h));
-                const baseText = hud.baseSkillSlots.length > 0
-                    ? hud.baseSkillSlots.map((s) => `${s.name} Lv${s.level}`).join(' · ')
-                    : '基础技能槽 (0/6)';
-                baseBar.addChild(StorybookUIKit.createLabel('BaseText', baseText, 12, '#FFFFFF', els.baseSkillBar.width - 14, els.baseSkillBar.height - 8));
+                const baseSlotSize = Math.min(44, els.baseSkillBar.height - 10, Math.floor((els.baseSkillBar.width - 28) / 6));
+                const baseGap = Math.max(4, Math.floor((els.baseSkillBar.width - 16 - baseSlotSize * 6) / 5));
+                const baseStartX = -els.baseSkillBar.width * 0.5 + 8 + baseSlotSize * 0.5;
+                for (let i = 0; i < 6; i++) {
+                    const slotData = hud.baseSkillSlots[i];
+                    const isMax = Boolean(slotData && slotData.level >= slotData.maxLevel);
+                    const slotNode = StorybookUIKit.createStorybookCard(`BaseSlot_${i}`, {
+                        width: baseSlotSize,
+                        height: baseSlotSize,
+                        radius: 11,
+                        fillHex: slotData ? (isMax ? '#4D2B3F' : '#3C203B') : '#261425',
+                        fillAlpha: slotData ? 235 : 140,
+                        borderHex: isMax ? UI_PALETTE.fireflyGold : slotData ? UI_PALETTE.primaryPinkGlow : '#6E4A66',
+                        borderWidth: isMax ? 2.5 : 1.5,
+                        shadowAlpha: 0,
+                        topHighlight: false,
+                    });
+                    slotNode.setPosition(new Vec3(baseStartX + i * (baseSlotSize + baseGap), 0, 0));
+                    if (slotData) {
+                        const icon = StorybookUIKit.createIconSprite('Icon', slotData.iconPath, baseSlotSize - 10);
+                        icon.setPosition(new Vec3(0, 3, 0));
+                        slotNode.addChild(icon);
+                        const lvTag = StorybookUIKit.createLabel(
+                            'Lv',
+                            isMax ? 'MAX' : `Lv${slotData.level}`,
+                            10,
+                            isMax ? UI_PALETTE.fireflyGold : '#FFFFFF',
+                            baseSlotSize,
+                            14,
+                            '#2E182B',
+                            2
+                        );
+                        lvTag.setPosition(new Vec3(0, -baseSlotSize * 0.34, 0));
+                        slotNode.addChild(lvTag);
+                    }
+                    baseBar.addChild(slotNode);
+                }
                 container.addChild(baseBar);
 
+                // 右侧独立星环紫金融合技能槽（最多展示 4 格，星环金紫边框一眼区分）
                 const fusionBar = StorybookUIKit.createStorybookCard('FusionSkillBar', {
                     width: els.fusionSkillBar.width,
                     height: els.fusionSkillBar.height,
-                    radius: 16,
+                    radius: 18,
                     fillHex: '#351B4D',
-                    fillAlpha: 195,
+                    fillAlpha: 205,
                     borderHex: UI_PALETTE.fusionVioletGlow,
+                    borderWidth: 2,
                     topHighlight: false,
                 });
                 fusionBar.setPosition(toCanvasPos(els.fusionSkillBar, w, h));
-                const fusionText = hud.fusionSkillSlots.length > 0
-                    ? hud.fusionSkillSlots.map((s) => `${STATUS_SYMBOLS.fusion}${s.name} Lv${s.level}`).join(' · ')
-                    : `${STATUS_SYMBOLS.fusion} 独立融合槽`;
-                fusionBar.addChild(StorybookUIKit.createLabel('FusionText', fusionText, 12, UI_PALETTE.fireflyGold, els.fusionSkillBar.width - 14, els.fusionSkillBar.height - 8));
+                const fusionSlotsCount = Math.max(3, Math.min(4, hud.fusionSkillSlots.length || 3));
+                const fusionSlotSize = Math.min(44, els.fusionSkillBar.height - 10, Math.floor((els.fusionSkillBar.width - 20) / fusionSlotsCount));
+                const fusionGap = Math.max(4, Math.floor((els.fusionSkillBar.width - 14 - fusionSlotSize * fusionSlotsCount) / Math.max(1, fusionSlotsCount - 1)));
+                const fusionStartX = -els.fusionSkillBar.width * 0.5 + 7 + fusionSlotSize * 0.5;
+                for (let i = 0; i < fusionSlotsCount; i++) {
+                    const fData = hud.fusionSkillSlots[i];
+                    const fSlot = StorybookUIKit.createStorybookCard(`FusionSlot_${i}`, {
+                        width: fusionSlotSize,
+                        height: fusionSlotSize,
+                        radius: 12,
+                        fillHex: fData ? '#4B2473' : '#261438',
+                        fillAlpha: fData ? 245 : 140,
+                        borderHex: fData ? UI_PALETTE.fireflyGold : '#7852A8',
+                        borderWidth: fData ? 2.5 : 1.5,
+                        shadowAlpha: 0,
+                        topHighlight: false,
+                    });
+                    fSlot.setPosition(new Vec3(fusionStartX + i * (fusionSlotSize + fusionGap), 0, 0));
+                    if (fData) {
+                        const icon = StorybookUIKit.createIconSprite('Icon', fData.iconPath, fusionSlotSize - 10);
+                        icon.setPosition(new Vec3(0, 3, 0));
+                        fSlot.addChild(icon);
+                        const lvTag = StorybookUIKit.createLabel(
+                            'Lv',
+                            `✧${fData.level}`,
+                            10,
+                            UI_PALETTE.fireflyGold,
+                            fusionSlotSize,
+                            14,
+                            '#24103B',
+                            2
+                        );
+                        lvTag.setPosition(new Vec3(0, -fusionSlotSize * 0.34, 0));
+                        fSlot.addChild(lvTag);
+                    } else {
+                        fSlot.addChild(StorybookUIKit.createLabel('Empty', STATUS_SYMBOLS.fusion, 14, '#8A6AB5', fusionSlotSize, 20));
+                    }
+                    fusionBar.addChild(fSlot);
+                }
                 container.addChild(fusionBar);
                 break;
             }
@@ -371,27 +441,72 @@ export class V22ScreenViews {
                 (lvl?.cards ?? []).slice(0, 3).forEach((card, idx) => {
                     const rect = slots[idx];
                     if (!rect) return;
+                    const isFusion = card.cardType.includes('fusion');
+                    const isNew = card.cardType === 'new-skill';
+                    const ribbonFill = isFusion ? UI_PALETTE.fusionViolet : isNew ? UI_PALETTE.shieldMint : UI_PALETTE.primaryPink;
+                    const borderHex = isFusion ? UI_PALETTE.fireflyGold : isNew ? UI_PALETTE.shieldMint : UI_PALETTE.primaryPink;
+
                     const cardNode = StorybookUIKit.createStorybookCard(`LvlCard_${idx}`, {
                         width: rect.width,
                         height: rect.height,
-                        radius: 20,
-                        fillHex: card.cardType.includes('fusion') ? '#F6EEFF' : UI_PALETTE.panelCream,
-                        borderHex: card.cardType.includes('fusion') ? UI_PALETTE.fusionViolet : UI_PALETTE.primaryPink,
-                        borderWidth: 3,
+                        radius: 22,
+                        fillHex: isFusion ? '#F7EEFF' : isNew ? '#F0FFF9' : UI_PALETTE.panelCream,
+                        borderHex,
+                        borderWidth: isFusion ? 3.5 : 2.5,
                     });
                     cardNode.setPosition(toCanvasPos(rect, w, h));
-                    const badge = StorybookUIKit.createLabel('Badge', card.badgeText, 12, UI_PALETTE.primaryPink, rect.width - 16, 22);
-                    badge.setPosition(new Vec3(0, rect.height * 0.38, 0));
-                    const icon = StorybookUIKit.createIconSprite('Icon', card.iconPath, 42);
-                    icon.setPosition(new Vec3(0, rect.height * 0.16, 0));
-                    const name = StorybookUIKit.createLabel('Name', `${card.title} (${card.levelText})`, 15, UI_PALETTE.textOnLight, rect.width - 16, 26);
-                    name.setPosition(new Vec3(0, -rect.height * 0.06, 0));
-                    const summary = StorybookUIKit.createLabel('Summary', card.summary, 12, UI_PALETTE.textOnLightMuted, rect.width - 20, 56);
-                    summary.setPosition(new Vec3(0, -rect.height * 0.28, 0));
-                    cardNode.addChild(badge);
-                    cardNode.addChild(icon);
+
+                    // 顶部彩色类型缎带
+                    const ribbon = StorybookUIKit.createStorybookCard('Ribbon', {
+                        width: Math.min(130, rect.width - 24),
+                        height: 24,
+                        radius: 12,
+                        fillHex: ribbonFill,
+                        borderHex: '#FFFFFF',
+                        borderWidth: 1.5,
+                        shadowAlpha: 25,
+                        topHighlight: false,
+                    });
+                    ribbon.setPosition(new Vec3(0, rect.height * 0.4, 0));
+                    ribbon.addChild(StorybookUIKit.createLabel('RibbonTxt', card.badgeText, 11, '#FFFFFF', 120, 20, '#2E182B', 1));
+                    cardNode.addChild(ribbon);
+
+                    // 圆形光晕托底 + 大号 52px 技能图标
+                    const iconPlate = StorybookUIKit.createStorybookCard('IconPlate', {
+                        width: 60,
+                        height: 60,
+                        radius: 30,
+                        fillHex: isFusion ? '#3D1E63' : '#FFE3F0',
+                        borderHex: isFusion ? UI_PALETTE.fireflyGold : UI_PALETTE.panelBorderStrong,
+                        borderWidth: 2,
+                        shadowAlpha: 20,
+                        topHighlight: false,
+                    });
+                    iconPlate.setPosition(new Vec3(0, rect.height * 0.14, 0));
+                    const icon = StorybookUIKit.createIconSprite('Icon', card.iconPath, 46);
+                    iconPlate.addChild(icon);
+                    cardNode.addChild(iconPlate);
+
+                    const name = StorybookUIKit.createLabel('Name', `${card.title}  ${card.levelText}`, 15, UI_PALETTE.textOnLight, rect.width - 16, 26);
+                    name.setPosition(new Vec3(0, -rect.height * 0.1, 0));
+                    const summary = StorybookUIKit.createLabel('Summary', card.summary, 12, UI_PALETTE.textOnLightMuted, rect.width - 20, 44);
+                    summary.setPosition(new Vec3(0, -rect.height * 0.27, 0));
                     cardNode.addChild(name);
                     cardNode.addChild(summary);
+
+                    // 机制标签药丸 / 融合关联提示
+                    const tagsText = card.mechanismTags.length > 0 ? card.mechanismTags.map((t) => `[${t}]`).join(' ') : (isFusion ? '✧ 释放2基础槽 · 进独立融合槽' : '点击选择此强化');
+                    const tagLbl = StorybookUIKit.createLabel(
+                        'Tags',
+                        tagsText,
+                        11,
+                        isFusion ? UI_PALETTE.fusionViolet : UI_PALETTE.primaryPink,
+                        rect.width - 18,
+                        20
+                    );
+                    tagLbl.setPosition(new Vec3(0, -rect.height * 0.42, 0));
+                    cardNode.addChild(tagLbl);
+
                     cardNode.on(Node.EventType.TOUCH_END, () => actions.onSelectLevelUpCard(card.cardId));
                     container.addChild(cardNode);
                 });

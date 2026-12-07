@@ -652,7 +652,24 @@ export class GameFacade {
                 const payload = event.payload as { modalType?: string; eventId?: string; payload?: Record<string, unknown> } | undefined;
                 const modalType = payload?.modalType;
                 if ((modalType === 'levelup' || modalType === 'level_up') && payload?.eventId && Array.isArray(payload.payload?.cards)) {
-                    this.levelUpModal.open(payload.eventId, payload.payload.cards as SkillCard[]);
+                    this.levelUpModal.open(payload.eventId, payload.payload.cards as SkillCard[], (card) => {
+                        const tags: string[] = [];
+                        if (card.skillId) {
+                            const entry = this.skills.getBaseLevelEntry(card.skillId, card.levelAfter);
+                            if (entry?.mechanicTags) tags.push(...entry.mechanicTags);
+                            const partnerRecipe = Object.values(this.config.skillConfig.fusions).find((r) =>
+                                r.pair.includes(card.skillId!)
+                            );
+                            if (partnerRecipe) {
+                                const otherId = partnerRecipe.pair[0] === card.skillId ? partnerRecipe.pair[1] : partnerRecipe.pair[0];
+                                const otherName = this.config.skillConfig.baseSkills[otherId]?.name ?? otherId;
+                                tags.push(`可与${otherName}融合`);
+                            }
+                        } else if (card.fusionId) {
+                            tags.push('释放2基础槽', '进独立融合槽');
+                        }
+                        return tags;
+                    });
                 }
                 if (modalType === 'shop' && payload?.eventId && this.shop) {
                     const shopState = this.shop.getState();
