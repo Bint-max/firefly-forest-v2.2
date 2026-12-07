@@ -295,18 +295,7 @@ export class SkillSystem {
     }
 
     private applyContributions(entry: SkillLevelEntry, sourcePrefix: string): void {
-        for (const [idx, behavior] of entry.behaviors.entries()) {
-            // 行为本身可作为属性贡献，例如 interval -> attackSpeed
-            if (behavior.interval > 0) {
-                this.stats.addContribution({
-                    sourceId: `${sourcePrefix}:behavior:${idx}`,
-                    stat: 'attackSpeed',
-                    operation: 'multiply',
-                    value: 1 + (0.45 - behavior.interval) * 0.5,
-                });
-            }
-        }
-
+        // 每个技能通过独立 behavior.interval 驱动自身频率，绝不把长冷却技能乘入全局 attackSpeed 导致负攻速。
         for (const [idx, contrib] of (entry.statContributions ?? []).entries()) {
             const op: StatOperation = contrib.operation === 'multiply' ? 'multiply' : 'add';
             this.stats.addContribution({

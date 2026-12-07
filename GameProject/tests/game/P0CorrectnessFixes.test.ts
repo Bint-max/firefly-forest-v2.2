@@ -183,3 +183,62 @@ test('P0-Fix SkillSystem 升级与重置精确清理 skill:* 来源，不残留�
     assertEquals(stats.getFinalStat('damage'), 0);
     assertEquals(skills.getBaseSkills().length, 0);
 });
+
+test('BalanceAlign BlessingController multiply 类祝福 Lv5 按线性加算为 +5% 而非 505%', async () => {
+    const storage = new MemoryStorage();
+    const save = new SaveService(storage);
+    await save.load();
+    await save.addCrystals(500);
+    const stats = new CombatStatService({ moveSpeed: 220 });
+    const swiftBlessing: BlessingConfig[] = [
+        {
+            id: 'blessing_swift',
+            branch: 'swift',
+            title: '轻风步伐',
+            description: '移速 +1%/级',
+            maxLevel: 5,
+            levels: [1, 2, 3, 4, 5].map((level) => ({
+                level,
+                cost: 10,
+                effect: { stat: 'moveSpeed', operation: 'multiply', value: 1.01 },
+            })),
+            enabled: true,
+        },
+    ];
+    const ctrl = new BlessingController(save, stats, swiftBlessing);
+    for (let i = 0; i < 5; i++) {
+        assertTrue((await ctrl.buy('blessing_swift')).success);
+    }
+    const finalSpeed = stats.getFinalStat('moveSpeed');
+    // 220 * 1.05 = 231（绝不能是 220 * 5.05 = 1111）
+    assertEquals(Math.round(finalSpeed), 231);
+});
+
+test('BalanceAlign SkillSystem 长冷却技能不污染全局 attackSpeed 为负数', () => {
+    const bus = new EventBus();
+    const stats = new CombatStatService({ attackSpeed: 1 });
+    const pulseSkill: Record<string, BaseSkillConfig> = {
+        ...BASE_SKILLS,
+        pulse: {
+            id: 'pulse',
+            name: '脉冲花',
+            shortName: '花',
+            role: 'group',
+            iconPath: '',
+            tags: ['pulse'],
+            performance: { maxInstances: 5, usePooling: true },
+            levels: [
+                {
+                    level: 1,
+                    name: '脉冲花',
+                    description: '4.0s 脉冲',
+                    behaviors: [{ type: 'pulse', interval: 4.0, damage: 28, range: 140, radius: 140, targetMode: 'allInRange' }],
+                },
+            ],
+        },
+    };
+    const skills = new SkillSystem({ baseSkills: pulseSkill, fusions: {}, pool: POOL_CONFIG, seed: 1 }, bus, stats);
+    skills.initialize();
+    skills.addBaseSkill('pulse');
+    assertEquals(stats.getFinalStat('attackSpeed'), 1);
+});

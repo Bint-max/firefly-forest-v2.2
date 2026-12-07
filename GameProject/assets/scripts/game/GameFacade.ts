@@ -123,7 +123,7 @@ export class GameFacade {
     ) {
         const seed = config.seed ?? 1024;
         this.activeDifficulty = config.difficulty;
-        this.bossIntervalMs = Math.max(30, config.bossIntervalSeconds ?? 300) * 1000;
+        this.bossIntervalMs = Math.max(30, config.bossIntervalSeconds ?? 240) * 1000;
         this.nextBossAtMs = this.bossIntervalMs;
 
         this.runtime = new GameRuntime(seed);
@@ -822,6 +822,7 @@ export class GameFacade {
     }
 
     private computeThreatLevel(effectiveSeconds: number): number {
-        return Math.max(1, Math.floor(effectiveSeconds / 180) + 1);
+        // 对齐 V2.2 §1.4：每 75 秒提升一个威胁阶段
+        return Math.max(1, Math.floor(effectiveSeconds / 75) + 1);
     }
 }

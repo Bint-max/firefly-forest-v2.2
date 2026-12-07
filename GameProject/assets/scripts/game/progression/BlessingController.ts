@@ -103,25 +103,33 @@ export class BlessingController {
     }
 
     /**
-     * 计算某祝福到指定等级累计提供的属性贡献。
+     * 计算某祝福到指定等级累计提供的属性贡献（对齐 V2.2 §3.3 线性加算规则，避免 multiply 按 value*level 膨胀至 5 倍）。
      */
     getCumulativeContribution(blessingId: string, targetLevel: number): { stat: string; operation: string; value: number } | null {
         const cfg = this.blessingMap.get(blessingId);
         if (!cfg || targetLevel <= 0) return null;
         const effect = cfg.levels[0].effect;
-        return { stat: effect.stat, operation: effect.operation, value: effect.value * targetLevel };
+        const value =
+            effect.operation === "multiply"
+                ? 1 + (effect.value - 1) * targetLevel
+                : effect.value * targetLevel;
+        return { stat: effect.stat, operation: effect.operation, value };
     }
 
     private applyBlessingToStats(blessingId: string, level: number): void {
         const cfg = this.blessingMap.get(blessingId);
         if (!cfg || level <= 0) return;
         const effect = cfg.levels[0].effect;
+        const value =
+            effect.operation === "multiply"
+                ? 1 + (effect.value - 1) * level
+                : effect.value * level;
         this.stats.removeSource("blessing_" + blessingId);
         this.stats.addContribution({
             sourceId: "blessing_" + blessingId,
             stat: effect.stat,
             operation: effect.operation,
-            value: effect.value * level,
+            value,
         });
     }
 }

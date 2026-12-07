@@ -82,11 +82,11 @@ export class EnemySystem {
         if (this.spawnTimer >= 1 / spawnRate && this.enemies.length < targetActive) {
             this.spawnTimer = 0;
             const id = this.pickEnemyId(theme);
-            this.spawnEnemy(id, player.position.x, player.position.y);
+            this.spawnEnemy(id, player.position.x, player.position.y, false, false, undefined, threatTier);
         }
 
         if (effectiveTime >= this.nextEliteAt) {
-            this.spawnEnemy('brute', player.position.x, player.position.y, true);
+            this.spawnEnemy('brute', player.position.x, player.position.y, true, false, undefined, threatTier);
             this.nextEliteAt += this.getEliteInterval(effectiveTime);
         }
 
@@ -259,7 +259,7 @@ export class EnemySystem {
         return gem;
     }
 
-    private spawnEnemy(id: string, playerX: number, playerY: number, forceElite = false, openingWave = false, sourceId?: string): EnemyEntity | null {
+    private spawnEnemy(id: string, playerX: number, playerY: number, forceElite = false, openingWave = false, sourceId?: string, threatTier = 1): EnemyEntity | null {
         const cfg = this.enemyConfigs[id];
         if (!cfg) return null;
         if (this.getActiveCount() >= this.config.maxEnemies && !openingWave) return null;
@@ -271,18 +271,22 @@ export class EnemySystem {
         const x = playerX + Math.cos(angle) * distance;
         const y = playerY + Math.sin(angle) * distance;
 
-        const eliteScale = forceElite ? 1.35 : 1;
-        const hp = cfg.hp * this.difficulty.enemyHpMultiplier * eliteScale;
+        // 对齐 V2.2 §1.4：每 75 秒一个威胁阶段，敌人生命倍率最高 ×4，伤害倍率最高 ×2.5
+        const tierOffset = Math.max(0, threatTier - 1);
+        const threatHpScale = Math.min(4.0, 1 + tierOffset * 0.22);
+        const threatDmgScale = Math.min(2.5, 1 + tierOffset * 0.12);
+        const eliteScale = forceElite && id !== 'brute' ? 1.35 : 1;
+        const hp = cfg.hp * this.difficulty.enemyHpMultiplier * threatHpScale * eliteScale;
         const enemy: EnemyEntity = {
             uid: this.nextUid++,
             position: { x, y },
-            radius: cfg.radius * (forceElite ? 1.18 : 1),
+            radius: cfg.radius * (forceElite && id !== 'brute' ? 1.18 : 1),
             active: true,
             role: cfg.role as EnemyEntity['role'],
             hp,
             maxHp: hp,
             speed: cfg.moveSpeed * this.difficulty.enemySpeedMultiplier,
-            damage: cfg.contactDamage * this.difficulty.enemyDamageMultiplier,
+            damage: cfg.contactDamage * this.difficulty.enemyDamageMultiplier * threatDmgScale,
             elite: forceElite,
             minion: false,
             slowTimer: 0,
@@ -400,13 +404,14 @@ export class EnemySystem {
         const cfg = this.enemyConfigs[enemy.configId];
         if (!cfg) return;
 
-        // 掉落星屑
+        // 掉落星屑（对齐 V2.2 §1.4 & §8.1：普通敌人 1，精英 5；brute 已配置为 5 不再重复 ×5）
+        const stardustVal = enemy.elite ? Math.max(5, cfg.stardustReward) : cfg.stardustReward;
         this.stardust.push({
             uid: this.nextUid++,
             position: { ...enemy.position },
             radius: 6,
             active: true,
-            value: enemy.elite ? cfg.stardustReward * 5 : cfg.stardustReward,
+            value: stardustVal,
         });
 
         // 掉落经验
@@ -459,8 +464,9 @@ export class EnemySystem {
     }
 
     private getEliteInterval(effectiveTime: number): number {
-        if (effectiveTime >= 900 + 300) return 75;
-        if (effectiveTime >= 900) return 90;
+        // 对齐 V2.2 §1.4：首次 02:30，之后每 120s；10:00 (600s) 后 90s；15:00 (900s) 后 75s
+        if (effectiveTime >= 900) return 75;
+        if (effectiveTime >= 600) return 90;
         return 120;
     }
 }
