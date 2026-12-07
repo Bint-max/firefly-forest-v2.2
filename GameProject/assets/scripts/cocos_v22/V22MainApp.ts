@@ -30,6 +30,8 @@ import {
 import { StorybookUIKit } from './StorybookUIKit';
 import { V22BattleCanvasView } from './V22BattleCanvasView';
 import { V22ScreenActions, V22ScreenViews } from './V22ScreenViews';
+import { loadAllV22Configs } from './V22ConfigBootstrap';
+import { V22AudioManager } from './V22AudioManager';
 
 const { ccclass } = _decorator;
 
@@ -74,6 +76,7 @@ export class V22MainApp extends Component implements IUIRenderer {
     private facade!: GameFacade;
     private meta!: MetaUIViewModel;
     private battleView!: V22BattleCanvasView;
+    private audio!: V22AudioManager;
 
     private bgSprite!: Sprite;
     private scrimGraphic!: Graphics;
@@ -103,29 +106,44 @@ export class V22MainApp extends Component implements IUIRenderer {
         this.save = new SaveService(new PlatformLocalStorageBackend());
         await this.save.load();
 
-        this.facade = new GameFacade(this.buildDefaultConfig(), this.save);
+        this.audio = new V22AudioManager(this.node);
+        this.audio.setSoundEnabled(this.save.getData().settings.soundEnabled);
+
+        const loaded = await loadAllV22Configs({
+            facadeConfig: this.buildDefaultConfig(),
+            difficulties: DEFAULT_DIFFICULTIES,
+            blessings: DEFAULT_BLESSINGS,
+            dailyTasks: DEFAULT_DAILY_TASKS,
+            achievements: DEFAULT_ACHIEVEMENTS,
+            bestiaryEntries: [],
+        });
+
+        this.facade = new GameFacade(loaded.facadeConfig, this.save);
         this.facade.renderBridge.updateViewport(width, height);
         this.facade.renderBridge.updateAccessibility(this.save.getData().settings);
         this.facade.renderBridge.attachRenderer(this);
 
-        const blessingCtrl = new BlessingController(this.save, this.facade.runtime.stats, DEFAULT_BLESSINGS);
-        const dailyCtrl = new DailyTaskController(this.save, this.facade.runtime.bus, this.facade.runtime.rng, DEFAULT_DAILY_TASKS);
-        const achCtrl = new AchievementController(this.save, this.facade.runtime.bus, DEFAULT_ACHIEVEMENTS);
+        const blessingCtrl = new BlessingController(this.save, this.facade.runtime.stats, loaded.blessings);
+        this.facade.attachBlessingController(blessingCtrl);
+
+        const dailyCtrl = new DailyTaskController(this.save, this.facade.runtime.bus, this.facade.runtime.rng, loaded.dailyTasks);
+        const achCtrl = new AchievementController(this.save, this.facade.runtime.bus, loaded.achievements);
         dailyCtrl.init(new Date().toISOString().slice(0, 10));
         achCtrl.init();
 
         this.meta = new MetaUIViewModel(
             this.save,
-            DEFAULT_DIFFICULTIES,
-            DEFAULT_BLESSINGS,
-            DEFAULT_DAILY_TASKS,
-            DEFAULT_ACHIEVEMENTS,
+            loaded.difficulties,
+            loaded.blessings,
+            loaded.dailyTasks,
+            loaded.achievements,
             blessingCtrl,
             dailyCtrl,
             achCtrl,
             false
         );
 
+        this.bindAudioEvents();
         this.bindTouchMove();
         this.bindDouyinLifecycle();
         this.forceRefreshUI();
@@ -221,6 +239,14 @@ export class V22MainApp extends Component implements IUIRenderer {
         this.node.addChild(this.uiContainer);
     }
 
+    private bindAudioEvents(): void {
+        const bus = this.facade.runtime.bus;
+        bus.on('enemy_killed', () => this.audio.play('kill', 0.55));
+        bus.on('player_damaged', () => this.audio.play('hurt', 0.7));
+        bus.on('player_leveled_up', () => this.audio.play('upgrade', 0.8));
+        bus.on('skill_behavior_hit', () => this.audio.playRandomHit());
+    }
+
     private bindTouchMove(): void {
         this.node.on(Node.EventType.TOUCH_START, (e: EventTouch) => {
             if (!this.facade?.navigation.isBattleInputAllowed()) return;
@@ -307,11 +333,26 @@ export class V22MainApp extends Component implements IUIRenderer {
                 if (target) {
                     const ok = this.facade.selectLevelUpCard(target as never);
                     if (ok) {
+                        this.audio.play('select', 0.75);
                         this.dragging = false;
                         this.dragDir.set(0, 0);
                         this.forceRefreshUI();
                     }
                 }
+            },
+            onBuyShopItem: (itemId) => {
+                if (this.facade.buyShopItem(itemId)) {
+                    this.audio.play('select', 0.75);
+                }
+                this.forceRefreshUI();
+            },
+            onCloseShop: () => {
+                this.facade.closeShop();
+                this.forceRefreshUI();
+            },
+            onDismissAnnouncement: () => {
+                this.facade.dismissActiveAnnouncement();
+                this.forceRefreshUI();
             },
             onClaimResultReward: () => {
                 const res = this.facade.resultModal.getState();
@@ -340,6 +381,7 @@ export class V22MainApp extends Component implements IUIRenderer {
             onToggleSetting: (key) => {
                 const cur = this.meta.getSettings();
                 this.meta.updateSettings({ [key]: !cur[key] }).then((updated) => {
+                    this.audio.setSoundEnabled(updated.soundEnabled);
                     this.facade.renderBridge.updateAccessibility(updated);
                     this.forceRefreshUI();
                 });

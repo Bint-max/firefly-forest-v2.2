@@ -243,6 +243,36 @@ export class StorybookUIKit {
     }
 
     /**
+     * 异步加载技能/融合图标（assets/resources/art/skills/*）并保持正方形尺寸。
+     */
+    static createIconSprite(name: string, iconPath: string | undefined, size: number): Node {
+        const node = new Node(name);
+        const ui = node.addComponent(UITransform);
+        ui.setContentSize(size, size);
+        const sprite = node.addComponent(Sprite);
+        if (!iconPath) return node;
+
+        const cleanKey = iconPath.replace(/\.png$/i, '');
+        resources.load(`${cleanKey}/spriteFrame`, SpriteFrame, (err, sf) => {
+            if (!err && sf && sprite.isValid) {
+                sprite.spriteFrame = sf;
+                ui.setContentSize(size, size);
+                return;
+            }
+            resources.load(cleanKey, ImageAsset, (imgErr, img) => {
+                if (imgErr || !img || !sprite.isValid) return;
+                const tex = new Texture2D();
+                tex.image = img;
+                const sf2 = new SpriteFrame();
+                sf2.texture = tex;
+                sprite.spriteFrame = sf2;
+                ui.setContentSize(size, size);
+            });
+        });
+        return node;
+    }
+
+    /**
      * 加载全新 V2.2 背景图到 Sprite 节点，支持自动 Cover 铺满与平滑淡入。
      */
     static applyBackgroundTexture(

@@ -22,6 +22,9 @@ export interface V22ScreenActions {
     onConfirmEndRun: () => void;
     onCancelEndRun: () => void;
     onSelectLevelUpCard: (cardId: string) => void;
+    onBuyShopItem: (itemId: string) => void;
+    onCloseShop: () => void;
+    onDismissAnnouncement: () => void;
     onClaimResultReward: () => void;
     onRetryRun: () => void;
     onBuyBlessing: (id: string) => void;
@@ -300,6 +303,32 @@ export class V22ScreenViews {
                 pauseBtn.setPosition(toCanvasPos(els.pauseButton, w, h));
                 container.addChild(pauseBtn);
 
+                // 右上阶段目标迷你卡
+                if (hud.stageGoal && els.stageGoalMini) {
+                    const sg = hud.stageGoal;
+                    const stageCard = StorybookUIKit.createStorybookCard('StageGoalMini', {
+                        width: els.stageGoalMini.width,
+                        height: els.stageGoalMini.height,
+                        radius: 14,
+                        fillHex: UI_PALETTE.bgDeepPlum,
+                        fillAlpha: 185,
+                        borderHex: sg.status === 'completed' ? UI_PALETTE.successLeaf : UI_PALETTE.panelBorderSoft,
+                        topHighlight: false,
+                    });
+                    stageCard.setPosition(toCanvasPos(els.stageGoalMini, w, h));
+                    stageCard.addChild(
+                        StorybookUIKit.createLabel(
+                            'StageGoalText',
+                            `${sg.stageName} · ${sg.mainTitle} (${sg.statusLabel})`,
+                            11,
+                            '#FFFFFF',
+                            els.stageGoalMini.width - 14,
+                            els.stageGoalMini.height - 8
+                        )
+                    );
+                    container.addChild(stageCard);
+                }
+
                 // 底部基础 6 槽与独立融合技能栏
                 const baseBar = StorybookUIKit.createStorybookCard('BaseSkillBar', {
                     width: els.baseSkillBar.width,
@@ -352,17 +381,123 @@ export class V22ScreenViews {
                     });
                     cardNode.setPosition(toCanvasPos(rect, w, h));
                     const badge = StorybookUIKit.createLabel('Badge', card.badgeText, 12, UI_PALETTE.primaryPink, rect.width - 16, 22);
-                    badge.setPosition(new Vec3(0, rect.height * 0.34, 0));
-                    const name = StorybookUIKit.createLabel('Name', `${card.title} (${card.levelText})`, 16, UI_PALETTE.textOnLight, rect.width - 16, 30);
-                    name.setPosition(new Vec3(0, rect.height * 0.12, 0));
-                    const summary = StorybookUIKit.createLabel('Summary', card.summary, 13, UI_PALETTE.textOnLightMuted, rect.width - 20, 66);
-                    summary.setPosition(new Vec3(0, -rect.height * 0.18, 0));
+                    badge.setPosition(new Vec3(0, rect.height * 0.38, 0));
+                    const icon = StorybookUIKit.createIconSprite('Icon', card.iconPath, 42);
+                    icon.setPosition(new Vec3(0, rect.height * 0.16, 0));
+                    const name = StorybookUIKit.createLabel('Name', `${card.title} (${card.levelText})`, 15, UI_PALETTE.textOnLight, rect.width - 16, 26);
+                    name.setPosition(new Vec3(0, -rect.height * 0.06, 0));
+                    const summary = StorybookUIKit.createLabel('Summary', card.summary, 12, UI_PALETTE.textOnLightMuted, rect.width - 20, 56);
+                    summary.setPosition(new Vec3(0, -rect.height * 0.28, 0));
                     cardNode.addChild(badge);
+                    cardNode.addChild(icon);
                     cardNode.addChild(name);
                     cardNode.addChild(summary);
                     cardNode.on(Node.EventType.TOUCH_END, () => actions.onSelectLevelUpCard(card.cardId));
                     container.addChild(cardNode);
                 });
+                break;
+            }
+
+            case 'UI-FUSION': {
+                const fus = facade.fusionModal.getState();
+                this.addModalShell(container, els.modalFrame, els.titleBar, '✧ 技能融合觉醒 ✧', w, h);
+                const srcA = StorybookUIKit.createStorybookCard('SrcA', { width: els.sourceSkillA.width, height: els.sourceSkillA.height, radius: 16 });
+                srcA.setPosition(toCanvasPos(els.sourceSkillA, w, h));
+                srcA.addChild(StorybookUIKit.createLabel('SrcALbl', `${fus?.sourceSkills[0]?.name ?? '源技能A'}\nLv.6 (消耗)`, 13, UI_PALETTE.textOnLight, els.sourceSkillA.width - 14, 54));
+                container.addChild(srcA);
+
+                const resCard = StorybookUIKit.createStorybookCard('FusionRes', {
+                    width: els.fusionResultCard.width,
+                    height: els.fusionResultCard.height,
+                    radius: 20,
+                    fillHex: '#FFF9EB',
+                    borderHex: UI_PALETTE.fireflyGold,
+                    borderWidth: 3,
+                });
+                resCard.setPosition(toCanvasPos(els.fusionResultCard, w, h));
+                resCard.addChild(
+                    StorybookUIKit.createLabel(
+                        'FusionResLbl',
+                        `✧ ${fus?.fusionName ?? '融合技能'}\n${fus?.coreMechanism ?? ''}\n${fus?.slotNotice ?? ''}`,
+                        13,
+                        UI_PALETTE.textOnLight,
+                        els.fusionResultCard.width - 20,
+                        els.fusionResultCard.height - 16
+                    )
+                );
+                container.addChild(resCard);
+
+                const srcB = StorybookUIKit.createStorybookCard('SrcB', { width: els.sourceSkillB.width, height: els.sourceSkillB.height, radius: 16 });
+                srcB.setPosition(toCanvasPos(els.sourceSkillB, w, h));
+                srcB.addChild(StorybookUIKit.createLabel('SrcBLbl', `${fus?.sourceSkills[1]?.name ?? '源技能B'}\nLv.6 (消耗)`, 13, UI_PALETTE.textOnLight, els.sourceSkillB.width - 14, 54));
+                container.addChild(srcB);
+
+                const okBtn = StorybookUIKit.createPillButton('FusionOk', '确认融合觉醒', els.confirmButton.width, els.confirmButton.height, 'gold', actions.onDismissAnnouncement, 16);
+                okBtn.setPosition(toCanvasPos(els.confirmButton, w, h));
+                container.addChild(okBtn);
+                break;
+            }
+
+            case 'UI-SHOP': {
+                const shop = facade.shopModal.getState();
+                this.addModalShell(container, els.modalFrame, els.headerBar, `🍯 森林周期蜜糖小铺   ${STATUS_SYMBOLS.stardust} ${shop?.stardust ?? hud.stardust}`, w, h);
+                const closeBtn = StorybookUIKit.createPillButton('CloseShop', '✕', els.closeButton.width, els.closeButton.height, 'secondary', actions.onCloseShop, 16);
+                closeBtn.setPosition(toCanvasPos(els.closeButton, w, h));
+                container.addChild(closeBtn);
+
+                const itemSlots = [els.item1, els.item2, els.item3];
+                (shop?.items ?? []).slice(0, 3).forEach((item, idx) => {
+                    const rect = itemSlots[idx];
+                    if (!rect) return;
+                    const card = StorybookUIKit.createStorybookCard(`ShopItem_${item.itemId}`, { width: rect.width, height: rect.height, radius: 18 });
+                    card.setPosition(toCanvasPos(rect, w, h));
+                    const title = StorybookUIKit.createLabel('Name', item.name, 16, UI_PALETTE.primaryPink, rect.width - 16, 28);
+                    title.setPosition(new Vec3(0, rect.height * 0.28, 0));
+                    const desc = StorybookUIKit.createLabel('Desc', item.description, 12, UI_PALETTE.textOnLightMuted, rect.width - 18, 48);
+                    desc.setPosition(new Vec3(0, 0, 0));
+                    const buyBtn = StorybookUIKit.createPillButton(
+                        `BuyShop_${item.itemId}`,
+                        item.buttonLabel,
+                        Math.min(148, rect.width - 20),
+                        40,
+                        item.disabled ? 'disabled' : 'gold',
+                        () => actions.onBuyShopItem(item.itemId),
+                        13
+                    );
+                    buyBtn.setPosition(new Vec3(0, -rect.height * 0.3, 0));
+                    card.addChild(title);
+                    card.addChild(desc);
+                    card.addChild(buyBtn);
+                    container.addChild(card);
+                });
+                break;
+            }
+
+            case 'UI-STAGE':
+            case 'UI-EVENT': {
+                const activeModal = facade.modals.getCurrent();
+                const title = blueprint.screenId === 'UI-STAGE' ? '✦ 阶段目标播报 ✦' : '✦ 星象事件触发 ✦';
+                const payload = (activeModal?.payload ?? {}) as Record<string, unknown>;
+                const body = String(payload.title ?? payload.description ?? payload.eventId ?? '森林中出现了新的星光异象');
+                const banner = StorybookUIKit.createStorybookCard('AnnounceCard', {
+                    width: els.bannerCard.width,
+                    height: els.bannerCard.height,
+                    radius: 20,
+                    borderHex: UI_PALETTE.fireflyGold,
+                    borderWidth: 3,
+                });
+                banner.setPosition(toCanvasPos(els.bannerCard, w, h));
+                const tLbl = StorybookUIKit.createLabel('AnnTitle', title, 16, UI_PALETTE.primaryPink, els.bannerCard.width - 24, 26);
+                tLbl.setPosition(new Vec3(0, els.bannerCard.height * 0.24, 0));
+                const bLbl = StorybookUIKit.createLabel('AnnBody', body, 13, UI_PALETTE.textOnLight, els.bannerCard.width - 130, 52);
+                bLbl.setPosition(new Vec3(-48, -12, 0));
+                banner.addChild(tLbl);
+                banner.addChild(bLbl);
+                container.addChild(banner);
+
+                const ackBtn = StorybookUIKit.createPillButton('AckBtn', '知道了', els.acknowledgeBtn.width, els.acknowledgeBtn.height, 'primary', actions.onDismissAnnouncement, 14);
+                ackBtn.setPosition(toCanvasPos(els.acknowledgeBtn, w, h));
+                container.addChild(ackBtn);
                 break;
             }
 

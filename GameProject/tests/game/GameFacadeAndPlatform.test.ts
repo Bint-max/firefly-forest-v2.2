@@ -1,4 +1,7 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import { test, assertEquals, assertTrue, assertFalse } from '../framework/run-tests';
+import { BlessingController } from '../../assets/scripts/game/progression/BlessingController';
 import { ObjectPool } from '../../assets/scripts/framework/ObjectPool';
 import { EventBus } from '../../assets/scripts/framework/EventBus';
 import { CombatStatService } from '../../assets/scripts/framework/CombatStatService';
@@ -414,6 +417,86 @@ test('BugFix 升级选技能期间自动暂停游戏，选完自动关闭窗口�
     assertEquals(facade.modals.getCurrent(), null);
     assertEquals(facade.runtime.flow.state, 'running');
     assertEquals(lastFrame!.activeScreenLayout.screenId, 'UI-RUN');
+
+    facade.destroy();
+});
+
+test('FullAlignment 真实 12基础/12融合 JSON 全量装配 GameFacade：难度切换、祝福生效、阶段目标、定时Boss与商店闭环', async () => {
+    const cfgDir = path.resolve(__dirname, '..', '..', '..', 'assets', 'resources', 'config');
+    const readJson = (name: string) => JSON.parse(fs.readFileSync(path.join(cfgDir, name), 'utf8'));
+
+    const baseSkills = readJson('skill_config.json');
+    const fusions = readJson('fusion_config.json');
+    const pool = readJson('skill_pool_config.json');
+    const difficulties = readJson('difficulty_config.json');
+    const enemies = readJson('enemy_config.json');
+    const themes = readJson('enemy_spawn_theme_config.json');
+    const playerCfg = readJson('player_config.json');
+    const xpCurve = readJson('xp_curve_config.json');
+    const stageGoals = readJson('stage_goal_config.json').goals;
+    const stageRewards = readJson('stage_reward_config.json').rewards;
+    const starEventCfg = readJson('star_event_config.json');
+    const shopCfg = readJson('shop_config.json');
+    const blessings = readJson('blessing_config.json').blessings;
+    const bestiary = readJson('bestiary_config.json').entries;
+
+    assertEquals(Object.keys(baseSkills).length, 12);
+    assertEquals(Object.keys(fusions).length, 12);
+
+    const storage = new MemoryStorage();
+    const save = new SaveService(storage);
+    await save.load();
+    await save.addCrystals(100);
+
+    const facade = new GameFacade(
+        {
+            seed: 42,
+            playerConfig: playerCfg,
+            difficulty: difficulties.simple,
+            difficulties,
+            enemyConfig: { maxEnemies: 80, maxXpItems: 80, recycleDistance: 1200, openingWaveCount: 3, openingSpawnMin: 180, openingSpawnMax: 300 },
+            enemyEntries: enemies,
+            spawnThemes: themes,
+            skillConfig: { baseSkills, fusions, pool },
+            xpCurve,
+            stageGoals,
+            stageRewards,
+            starEventConfig: starEventCfg,
+            shopConfig: shopCfg,
+            bestiaryEntries: bestiary,
+            bossIntervalSeconds: 30,
+            stageDurationSeconds: 300,
+        },
+        save
+    );
+
+    // 购买 1 级生命祝福并挂载到 facade
+    const blessingCtrl = new BlessingController(save, facade.runtime.stats, blessings);
+    const buyRes = await blessingCtrl.buy(blessings[0].id);
+    assertTrue(buyRes.success);
+    facade.attachBlessingController(blessingCtrl);
+
+    // 1. 选择困难难度开局 -> 验证难度切换 + 祝福属性生效 + 阶段目标同步到 HUD
+    facade.startRun('hard');
+    assertEquals(facade.getActiveDifficulty().id, 'hard');
+    assertTrue(facade.player.getPlayer().maxHp > playerCfg.baseHp);
+    assertTrue(facade.getHudSnapshot().stageGoal !== null);
+
+    // 2. 推进至 30s -> 验证 Boss 定时自动刷新并同步到 HUD
+    facade.runtime.clock.advance(30_000);
+    facade.update(100);
+    assertTrue(facade.bosses.getActiveBosses().length >= 1);
+    assertTrue(facade.getHudSnapshot().boss.visible);
+
+    // 3. 触发周期商店 -> 验证自动暂停、ShopModal 打开与关闭恢复
+    facade.shop!.triggerShop(facade.runtime.clock.effectiveTimeMs);
+    assertEquals(facade.modals.getCurrent()?.modalType, 'shop');
+    assertEquals(facade.runtime.flow.state, 'paused');
+    assertTrue((facade.shopModal.getState()?.items.length ?? 0) > 0);
+
+    facade.closeShop();
+    assertEquals(facade.modals.getCurrent(), null);
+    assertEquals(facade.runtime.flow.state, 'running');
 
     facade.destroy();
 });
