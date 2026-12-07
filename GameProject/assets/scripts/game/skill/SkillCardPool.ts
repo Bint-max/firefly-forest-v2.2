@@ -34,8 +34,14 @@ export interface SkillPoolState {
  * - 不直接修改玩家技能状态，只生成候选。
  */
 export class SkillCardPool {
+    static readonly MAX_BASE_SLOTS = 6;
+    static readonly MAX_FUSION_SLOTS = 6;
+    private static readonly NEW_SKILL_GROUP_WEIGHT = 35;
+    private static readonly UPGRADE_SKILL_GROUP_WEIGHT = 45;
+
     private newSkillCounter = 0;
     private fusionPityCounter = 0;
+    private supplyCounter = 0;
 
     constructor(
         private readonly baseSkills: Readonly<Record<string, BaseSkillConfig>>,
@@ -45,28 +51,73 @@ export class SkillCardPool {
     ) {}
 
     /**
-     * 生成三张升级卡。
+     * 重置整局保底与保护计数器。
+     */
+    resetCounters(): void {
+        this.newSkillCounter = 0;
+        this.fusionPityCounter = 0;
+        this.supplyCounter = 0;
+    }
+
+    /**
+     * 生成三张升级卡（严格对齐 SKILL_REQUIREMENTS_V2_2 §2.1 & §6.1~6.4）：
+     * - 基础技能栏上限 6 项：满 6 项后绝不再刷新任何 new-skill，仅刷新已有技能升级 / 融合 / 兜底补给。
+     * - 融合消耗释放基础槽位后（< 6），未退役的基础技能可再次作为 new-skill 刷新。
+     * - 融合技能栏上限 6 项：满 6 项后绝不再刷新 new-fusion，仅允许 upgrade-fusion。
      */
     drawThree(state: SkillPoolState, allowSupplyFallback = true): SkillCard[] {
         const candidates: SkillCard[] = [];
         const usedIds = new Set<string>();
+        const hasFreeBaseSlot = state.baseSkills.size < SkillCardPool.MAX_BASE_SLOTS;
 
-        // 1. 尝试加入融合卡（新融合或升级融合）
-        const fusionCards = this.buildFusionCards(state);
-        if (fusionCards.length > 0 && this.shouldOfferFusion()) {
-            const picked = this.rng.pick(fusionCards);
-            candidates.push(picked);
-            usedIds.add(picked.id);
+        // 1. 尝试加入融合卡（新融合或升级融合，每轮最多 1 张）
+        const { newFusions, upgradeFusions } = this.buildFusionCardGroups(state);
+        const hasFusionCandidate = newFusions.length > 0 || upgradeFusions.length > 0;
+        let fusionShown = false;
+        if (hasFusionCandidate) {
+            if (this.shouldOfferFusion()) {
+                const picked = this.pickFusionCard(newFusions, upgradeFusions);
+                if (picked) {
+                    candidates.push(picked);
+                    usedIds.add(picked.id);
+                    fusionShown = true;
+                }
+            }
+            this.fusionPityCounter = fusionShown ? 0 : this.fusionPityCounter + 1;
         }
 
-        // 2. 填充基础技能卡（新技能/升级）
-        const baseCards = this.buildBaseCards(state);
-        this.rng.shuffle(baseCards);
-        for (const card of baseCards) {
-            if (candidates.length >= 3) break;
-            if (usedIds.has(card.id)) continue;
-            candidates.push(card);
-            usedIds.add(card.id);
+        // 2. 构建合法基础技能候选分组（满 6 基础槽时 newSkillCards 必为空）
+        const { newSkillCards, upgradeSkillCards } = this.buildBaseCardGroups(state, hasFreeBaseSlot);
+        const hadEligibleNewSkill = hasFreeBaseSlot && newSkillCards.length > 0;
+
+        this.rng.shuffle(newSkillCards);
+        this.rng.shuffle(upgradeSkillCards);
+
+        // 2a. 新技能出现保护（仅基础栏未满且存在合法新技能候选时生效）
+        const protectionThreshold = Math.max(1, this.poolConfig.newSkillProtection);
+        if (hadEligibleNewSkill && this.newSkillCounter >= protectionThreshold && candidates.length < 3) {
+            const guaranteed = newSkillCards.pop()!;
+            if (!usedIds.has(guaranteed.id)) {
+                candidates.push(guaranteed);
+                usedIds.add(guaranteed.id);
+            }
+        }
+
+        // 2b. 分组权重填充剩余槽位（新基础技能 35 / 已有基础技能升级 45）
+        while (candidates.length < 3 && (newSkillCards.length > 0 || upgradeSkillCards.length > 0)) {
+            let nextCard: SkillCard | undefined;
+            if (newSkillCards.length > 0 && upgradeSkillCards.length > 0) {
+                const totalW = SkillCardPool.NEW_SKILL_GROUP_WEIGHT + SkillCardPool.UPGRADE_SKILL_GROUP_WEIGHT;
+                const pickNew = this.rng.next() * totalW < SkillCardPool.NEW_SKILL_GROUP_WEIGHT;
+                nextCard = pickNew ? newSkillCards.pop() : upgradeSkillCards.pop();
+            } else if (upgradeSkillCards.length > 0) {
+                nextCard = upgradeSkillCards.pop();
+            } else {
+                nextCard = newSkillCards.pop();
+            }
+            if (!nextCard || usedIds.has(nextCard.id)) continue;
+            candidates.push(nextCard);
+            usedIds.add(nextCard.id);
         }
 
         // 3. 候选不足时用补给卡兜底
@@ -78,78 +129,99 @@ export class SkillCardPool {
             }
         }
 
-        // 4. 再次随机排序，避免融合卡固定位置
+        // 4. 再次随机排序，避免融合卡或新技能卡固定位置
         this.rng.shuffle(candidates);
-        this.updateCounters(candidates);
+        this.updateNewSkillProtectionCounter(candidates, hadEligibleNewSkill);
         return candidates.slice(0, 3);
     }
 
     /**
-     * 记录一次选择结果（用于保护/保底计数）。
+     * 记录一次选择结果（按 §6.3/§6.4 规则，展示保底计数已在 drawThree 中维护，选择时仅在选到对应类型时清零）。
      */
-    recordSelection(card: SkillCard, state: SkillPoolState): void {
+    recordSelection(card: SkillCard, _state: SkillPoolState): void {
         if (card.type === 'new-skill') {
             this.newSkillCounter = 0;
         } else if (card.type === 'new-fusion' || card.type === 'upgrade-fusion') {
             this.fusionPityCounter = 0;
-        } else {
-            this.newSkillCounter += 1;
-            this.fusionPityCounter += 1;
         }
     }
 
     private shouldOfferFusion(): boolean {
-        if (this.fusionPityCounter >= this.poolConfig.fusionPity) return true;
-        return this.rng.next() < this.poolConfig.fusionCardWeight;
+        // fusionPity = 3 表示连续 2 次未出后第 3 次（counter >= 2）必出融合卡
+        const pityThreshold = Math.max(1, this.poolConfig.fusionPity - 1);
+        if (this.fusionPityCounter >= pityThreshold) return true;
+        const weight = this.poolConfig.fusionCardWeight > 1
+            ? this.poolConfig.fusionCardWeight / 100
+            : this.poolConfig.fusionCardWeight;
+        return this.rng.next() < weight;
     }
 
-    private buildBaseCards(state: SkillPoolState): SkillCard[] {
-        const cards: SkillCard[] = [];
+    private pickFusionCard(newFusions: SkillCard[], upgradeFusions: SkillCard[]): SkillCard | null {
+        if (newFusions.length > 0 && upgradeFusions.length > 0) {
+            return this.rng.next() < 0.6 ? this.rng.pick(newFusions) : this.rng.pick(upgradeFusions);
+        }
+        if (newFusions.length > 0) return this.rng.pick(newFusions);
+        if (upgradeFusions.length > 0) return this.rng.pick(upgradeFusions);
+        return null;
+    }
+
+    private buildBaseCardGroups(
+        state: SkillPoolState,
+        hasFreeBaseSlot: boolean
+    ): { newSkillCards: SkillCard[]; upgradeSkillCards: SkillCard[] } {
+        const newSkillCards: SkillCard[] = [];
+        const upgradeSkillCards: SkillCard[] = [];
         const allIds = Object.keys(this.baseSkills) as SkillId[];
 
         for (const id of allIds) {
             const cfg = this.baseSkills[id];
             const currentLevel = state.baseSkills.get(id) ?? 0;
 
-            // 未拥有：新技能卡
+            // 未拥有且未退役：仅当基础技能栏未满（< 6）时才允许生成新技能卡
             if (currentLevel === 0 && !state.retiredSkills.has(id)) {
-                // 新技能保护：连续未出新技能时提升权重，但这里先简单生成
-                cards.push(this.createNewSkillCard(cfg));
+                if (hasFreeBaseSlot) {
+                    newSkillCards.push(this.createNewSkillCard(cfg));
+                }
                 continue;
             }
 
             // 已拥有且未满级：升级卡
             if (currentLevel > 0 && currentLevel < cfg.levels.length) {
-                cards.push(this.createUpgradeCard(cfg, currentLevel));
+                upgradeSkillCards.push(this.createUpgradeCard(cfg, currentLevel));
             }
         }
 
-        return cards;
+        return { newSkillCards, upgradeSkillCards };
     }
 
-    private buildFusionCards(state: SkillPoolState): SkillCard[] {
-        const cards: SkillCard[] = [];
+    private buildFusionCardGroups(state: SkillPoolState): { newFusions: SkillCard[]; upgradeFusions: SkillCard[] } {
+        const newFusions: SkillCard[] = [];
+        const upgradeFusions: SkillCard[] = [];
+        const hasFreeFusionSlot = state.fusionSkills.size < SkillCardPool.MAX_FUSION_SLOTS;
+
         for (const recipe of Object.values(this.fusions)) {
             const currentLevel = state.fusionSkills.get(recipe.id) ?? 0;
 
-            // 未创建且满足条件：双源技能均 Lv6
+            // 未创建且满足条件：双源技能均 Lv6 且融合栏未满（< 6）
             if (currentLevel === 0 && !state.createdFusions.has(recipe.id)) {
+                if (!hasFreeFusionSlot) continue;
                 const [a, b] = recipe.pair;
                 const levelA = state.baseSkills.get(a) ?? 0;
                 const levelB = state.baseSkills.get(b) ?? 0;
-                const maxLevel = this.baseSkills[a]?.levels.length ?? 6;
-                if (levelA >= maxLevel && levelB >= maxLevel) {
-                    cards.push(this.createNewFusionCard(recipe));
+                const maxLevelA = this.baseSkills[a]?.levels.length ?? 6;
+                const maxLevelB = this.baseSkills[b]?.levels.length ?? 6;
+                if (levelA >= maxLevelA && levelB >= maxLevelB) {
+                    newFusions.push(this.createNewFusionCard(recipe));
                 }
                 continue;
             }
 
             // 已创建且未满级：升级卡
             if (currentLevel > 0 && currentLevel < recipe.levels.length) {
-                cards.push(this.createUpgradeFusionCard(recipe, currentLevel));
+                upgradeFusions.push(this.createUpgradeFusionCard(recipe, currentLevel));
             }
         }
-        return cards;
+        return { newFusions, upgradeFusions };
     }
 
     private createNewSkillCard(cfg: BaseSkillConfig): SkillCard {
@@ -204,8 +276,6 @@ export class SkillCardPool {
         };
     }
 
-    private supplyCounter = 0;
-
     private createSupplyCard(): SkillCard {
         this.supplyCounter += 1;
         return {
@@ -218,8 +288,10 @@ export class SkillCardPool {
         };
     }
 
-    private updateCounters(candidates: SkillCard[]): void {
-        // 如果本次候选中有新技能，重置保护计数
+    private updateNewSkillProtectionCounter(candidates: SkillCard[], hadEligibleNewSkill: boolean): void {
+        if (!hadEligibleNewSkill) {
+            return;
+        }
         if (candidates.some((c) => c.type === 'new-skill')) {
             this.newSkillCounter = 0;
         } else {

@@ -229,3 +229,38 @@ test('ProjectileSystem 跳过非 projectile 行为', () => {
     ctx.projectiles.update(1, { x: 0, y: 0 });
     assertEquals(ctx.projectiles.getProjectiles().length, 0);
 });
+
+test('ProjectileSystem 命中/连锁/命中脉冲发出差异化 skill_vfx 事件', () => {
+    const bus = new EventBus();
+    const rng = new SeededRandom(1);
+    const enemies = new EnemySystem(bus, rng, {
+        maxEnemies: 20, recycleDistance: 2000, openingWaveCount: 5,
+        openingSpawnMin: 0, openingSpawnMax: 0,
+    }, TEST_ENEMIES, TEST_THEMES, TEST_DIFFICULTY);
+    enemies.spawnOpeningWave(0, 0);
+    placeEnemies(enemies, [{ x: 100, y: 0 }, { x: 140, y: 0 }, { x: 240, y: 0 }]);
+
+    const skillSystem = new SkillSystem({
+        baseSkills: makeSkillConfig(makeBehavior({
+            interval: 0.1, speed: 1000, damage: 10, range: 500, radius: 50,
+            pierce: 3, tags: ['chain', 'pulse_on_hit'],
+        })),
+        fusions: makeFusionConfig(makeBehavior()),
+        pool: TEST_POOL,
+        seed: 1,
+    }, bus, new CombatStatService());
+    skillSystem.initialize();
+    const damage = new DamageSystem(bus);
+    const projectiles = new ProjectileSystem(skillSystem, enemies, damage, rng, bus);
+
+    const vfxTypes: string[] = [];
+    bus.on('skill_vfx', (e) => {
+        const p = e.payload as { behaviorType?: string; skillId?: string } | undefined;
+        if (p?.behaviorType) vfxTypes.push(`${p.skillId}:${p.behaviorType}`);
+    });
+
+    projectiles.update(0.1, { x: 0, y: 0 });
+    assertTrue(vfxTypes.includes('starlight:projectile_hit'), '命中应发出 projectile_hit 特效事件');
+    assertTrue(vfxTypes.includes('starlight:pulse_on_hit'), '带 pulse_on_hit 标签应发出范围星爆特效事件');
+    assertTrue(vfxTypes.includes('starlight:chain'), '带 chain 标签应发出连锁闪电特效事件');
+});

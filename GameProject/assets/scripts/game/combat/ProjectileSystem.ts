@@ -1,4 +1,5 @@
 import { SeededRandom } from '../../framework/SeededRandom';
+import { EventBus } from '../../framework/EventBus';
 import { FusionId, SkillId } from '../../framework/types';
 import { DamageSystem } from './DamageSystem';
 import { EnemySystem } from '../enemy/EnemySystem';
@@ -30,11 +31,14 @@ export class ProjectileSystem {
     private nextUid = 1;
     private destroyed = false;
 
+    private vfxSeq = 0;
+
     constructor(
         private readonly skills: SkillSystem,
         private readonly enemies: EnemySystem,
         private readonly damage: DamageSystem,
         private readonly rng: SeededRandom = new SeededRandom(1),
+        private readonly bus?: EventBus,
     ) {}
 
     /** 返回当前活动弹道。 */
@@ -134,7 +138,7 @@ export class ProjectileSystem {
         for (let i = 0; i < count; i++) {
             const target = source.behavior.targetMode === 'random'
                 ? this.rng.pick(targets)
-                : targets[0];
+                : targets[Math.min(i, targets.length - 1)];
             const projectile = this.createProjectile(source, playerPosition, target);
             this.projectiles.push(projectile);
             spawned = true;
@@ -216,6 +220,7 @@ export class ProjectileSystem {
             if (!projectile.active || projectile.hitTargets.has(enemy.uid)) continue;
             projectile.hitTargets.add(enemy.uid);
             this.damageEnemy(enemy.uid, projectile.damage);
+            this.emitProjectileVfx(projectile, 'projectile_hit', enemy.position, enemy.position, Math.max(20, enemy.radius + 12));
             this.triggerPulse(projectile, enemy.position);
 
             if (special) {
@@ -240,6 +245,7 @@ export class ProjectileSystem {
         if (!projectile.tags.includes('pulse_on_hit')) return;
         const radius = this.getPulseRadius(projectile);
         if (radius === undefined) return;
+        this.emitProjectileVfx(projectile, 'pulse_on_hit', center, center, radius);
         const nearby = this.damage.findEnemiesInRadius(center, radius, this.enemies.getEnemies());
         for (const enemy of nearby) {
             if (projectile.hitTargets.has(enemy.uid)) continue;
@@ -283,7 +289,38 @@ export class ProjectileSystem {
         const speed = this.speed(projectile);
         projectile.velocity.x = direction.x * speed;
         projectile.velocity.y = direction.y * speed;
+        const vfxType = projectile.tags.includes('chain') ? 'chain' : 'bounce';
+        this.emitProjectileVfx(projectile, vfxType, from, target.position, 28);
         return true;
+    }
+
+    private emitProjectileVfx(
+        projectile: ProjectileEntity,
+        behaviorType: 'projectile_hit' | 'chain' | 'bounce' | 'pulse_on_hit',
+        origin: Readonly<Vec2>,
+        target: Readonly<Vec2>,
+        radius: number,
+    ): void {
+        if (!this.bus) return;
+        const skillId = projectile.fusionId ?? projectile.skill ?? 'starlight';
+        this.vfxSeq += 1;
+        this.bus.emit({
+            eventId: `proj-vfx-${skillId}-${this.vfxSeq}`,
+            runId: '',
+            effectiveTimeMs: 0,
+            sourceId: 'ProjectileSystem',
+            type: 'skill_vfx',
+            payload: {
+                skillId,
+                isFusion: Boolean(projectile.fusionId),
+                behaviorType,
+                originX: origin.x,
+                originY: origin.y,
+                targetX: target.x,
+                targetY: target.y,
+                radius,
+            },
+        });
     }
 
     private speed(projectile: ProjectileEntity): number {

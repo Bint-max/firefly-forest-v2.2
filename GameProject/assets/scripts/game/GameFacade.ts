@@ -147,7 +147,13 @@ export class GameFacade {
         );
         this.enemies = this.createEnemySystem(this.activeDifficulty);
         this.bosses = this.createBossSystem(this.activeDifficulty);
-        this.projectiles = new ProjectileSystem(this.skills, this.enemies, this.damage, this.runtime.rng);
+        this.projectiles = new ProjectileSystem(
+            this.skills,
+            this.enemies,
+            this.damage,
+            this.runtime.rng,
+            this.runtime.bus
+        );
         this.behaviors = new SkillBehaviorExecutor(
             this.skills,
             this.enemies,
@@ -480,7 +486,13 @@ export class GameFacade {
         this.projectiles.destroy();
         this.enemies = this.createEnemySystem(difficulty);
         this.bosses = this.createBossSystem(difficulty);
-        this.projectiles = new ProjectileSystem(this.skills, this.enemies, this.damage, this.runtime.rng);
+        this.projectiles = new ProjectileSystem(
+            this.skills,
+            this.enemies,
+            this.damage,
+            this.runtime.rng,
+            this.runtime.bus
+        );
         this.behaviors = new SkillBehaviorExecutor(
             this.skills,
             this.enemies,

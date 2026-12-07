@@ -284,6 +284,7 @@ export class V22MainApp extends Component implements IUIRenderer {
                       targetX: number;
                       targetY: number;
                       radius: number;
+                      level?: number;
                   }
                 | undefined;
             if (p) this.battleView.pushSkillVfx(p);
@@ -513,9 +514,9 @@ export class V22MainApp extends Component implements IUIRenderer {
                 },
                 fusions: {},
                 pool: {
-                    newSkillProtection: 2,
+                    newSkillProtection: 3,
                     fusionPity: 3,
-                    fusionCardWeight: 20,
+                    fusionCardWeight: 0.45,
                     excludeMaxLevel: true,
                     fallbackSupplyId: 'supply_voucher',
                 },

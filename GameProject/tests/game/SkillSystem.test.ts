@@ -234,3 +234,108 @@ test('P0-01 重复添加已满级技能不发事件', () => {
     assertEquals(result, false);
     assertEquals(events.length, 0, '满级重复操作不应发出任何事件');
 });
+
+test('SkillCardPool 选满 6 个基础技能后绝不刷新新技能卡，融合腾槽后恢复刷新', () => {
+    const allIds = [
+        'starlight', 'orbit', 'pulse', 'swift', 'magnet', 'vitality',
+        'moonblade', 'thunder', 'lantern', 'frost', 'fountain', 'bubble',
+    ];
+    const twelveSkills: Record<string, BaseSkillConfig> = {};
+    for (const id of allIds) {
+        twelveSkills[id] = {
+            id: id as never,
+            name: id,
+            shortName: id[0],
+            role: 'group',
+            iconPath: '',
+            tags: [],
+            performance: { maxInstances: 10, usePooling: true },
+            levels: [1, 2, 3, 4, 5, 6].map((lv) => ({
+                level: lv,
+                name: `${id} Lv${lv}`,
+                description: '',
+                behaviors: [],
+            })),
+        };
+    }
+
+    const pool = new SkillCardPool(twelveSkills, TEST_FUSIONS, TEST_POOL, new SeededRandom(42));
+    const fullSixState = makeState({
+        starlight: 2,
+        orbit: 2,
+        pulse: 1,
+        swift: 1,
+        magnet: 1,
+        vitality: 1,
+    });
+
+    // 连续抽 50 次（含新技能保护计数器推进），绝不能出现任何 new-skill
+    for (let i = 0; i < 50; i++) {
+        const cards = pool.drawThree(fullSixState);
+        assertEquals(cards.length, 3);
+        assertTrue(
+            cards.every((c) => c.type !== 'new-skill'),
+            `满 6 基础技能后第 ${i} 次抽取出现了非法新技能: ${cards.map((c) => `${c.type}:${c.skillId}`).join(',')}`
+        );
+        assertTrue(
+            cards.every((c) => c.type === 'upgrade-skill' && fullSixState.baseSkills.has(c.skillId!)),
+            '满 6 槽且未满级时应只出现已拥有技能的升级卡'
+        );
+    }
+
+    // 模拟 starlight + orbit 升至 Lv6 并融合退役 -> 基础槽降为 4 个
+    const postFusionState: SkillPoolState = {
+        baseSkills: new Map([
+            ['pulse', 6],
+            ['swift', 6],
+            ['magnet', 6],
+            ['vitality', 6],
+        ]),
+        fusionSkills: new Map([['starlight-orbit', 3]]),
+        retiredSkills: new Set(['starlight', 'orbit']),
+        createdFusions: new Set(['starlight-orbit']),
+    };
+
+    const cardsAfterFusion = pool.drawThree(postFusionState);
+    assertTrue(
+        cardsAfterFusion.some((c) => c.type === 'new-skill'),
+        '融合释放 2 个基础槽后，应重新允许刷新未退役的新基础技能'
+    );
+    assertTrue(
+        cardsAfterFusion.every((c) => c.skillId !== 'starlight' && c.skillId !== 'orbit'),
+        '被融合消耗退役的源技能绝不可再次出现'
+    );
+});
+
+test('SkillCardPool 融合槽满 6 个后不再出现新融合，仅允许已有融合升级', () => {
+    const manyFusions: Record<string, FusionRecipe> = { ...TEST_FUSIONS };
+    for (let i = 1; i <= 6; i++) {
+        manyFusions[`f${i}`] = {
+            id: `f${i}`,
+            name: `融合${i}`,
+            pair: ['starlight', 'orbit'],
+            description: '',
+            iconPath: '',
+            tags: [],
+            performance: { maxInstances: 5, usePooling: true },
+            levels: [
+                { level: 1, name: `f${i}`, description: '', behaviors: [] },
+                { level: 2, name: `f${i}`, description: '', behaviors: [] },
+                { level: 3, name: `f${i}`, description: '', behaviors: [] },
+            ],
+        };
+    }
+    const pool = new SkillCardPool(TEST_BASE_SKILLS, manyFusions, TEST_POOL, new SeededRandom(7));
+    const state: SkillPoolState = {
+        baseSkills: new Map([['starlight', 6], ['orbit', 6]]),
+        fusionSkills: new Map([
+            ['f1', 1], ['f2', 3], ['f3', 3], ['f4', 3], ['f5', 3], ['f6', 3],
+        ]),
+        retiredSkills: new Set(),
+        createdFusions: new Set(['f1', 'f2', 'f3', 'f4', 'f5', 'f6']),
+    };
+    for (let i = 0; i < 20; i++) {
+        const cards = pool.drawThree(state);
+        assertTrue(cards.every((c) => c.type !== 'new-fusion'), '融合栏满 6 时不应出现新融合卡');
+    }
+});

@@ -112,11 +112,16 @@ export class SkillBehaviorExecutor {
 
                 const finalDamage = Math.max(1, Math.round(behavior.damage + bonusDamage));
 
+                const skillId = keyPrefix.split(':')[1] ?? keyPrefix;
+                const level = keyPrefix.startsWith('fusion:')
+                    ? this.skills.getFusionLevel(skillId)
+                    : this.skills.getBaseLevel(skillId as never);
+
                 if (behavior.type === 'pulse' || behavior.type === 'aura') {
                     const radius = behavior.radius ?? behavior.range ?? 140;
                     const hits = this.applyCircleHit(playerPos, radius, finalDamage, cdKey, targets, effectiveTimeMs);
                     totalHits += hits;
-                    this.emitBehaviorVfx(keyPrefix, behavior.type, playerPos, playerPos, radius, effectiveTimeMs);
+                    this.emitBehaviorVfx(keyPrefix, behavior.type, playerPos, playerPos, radius, effectiveTimeMs, level);
                 } else if (behavior.type === 'orbit') {
                     const orbitRadius = behavior.range > 0 ? behavior.range : 110;
                     const prevAngle = this.orbitAngles.get(cdKey) ?? 0;
@@ -127,8 +132,11 @@ export class SkillBehaviorExecutor {
                         y: playerPos.y + Math.sin(nextAngle) * orbitRadius,
                     };
                     const hitRadius = behavior.radius ?? 48;
-                    totalHits += this.applyCircleHit(orbPos, hitRadius, finalDamage, cdKey, targets, effectiveTimeMs);
-                    this.emitBehaviorVfx(keyPrefix, 'orbit', playerPos, orbPos, orbitRadius, effectiveTimeMs);
+                    const hits = this.applyCircleHit(orbPos, hitRadius, finalDamage, cdKey, targets, effectiveTimeMs);
+                    totalHits += hits;
+                    if (hits > 0) {
+                        this.emitBehaviorVfx(keyPrefix, 'orbit_hit', orbPos, orbPos, hitRadius, effectiveTimeMs, level);
+                    }
                 } else if (behavior.type === 'summon') {
                     const range = behavior.range > 0 ? behavior.range : 320;
                     const nearest = this.findNearestTarget(playerPos, range, targets);
@@ -136,7 +144,12 @@ export class SkillBehaviorExecutor {
                         nearest.applyDamage(finalDamage, cdKey);
                         totalHits += 1;
                         this.emitBehaviorHit(cdKey, nearest.uid, finalDamage, effectiveTimeMs);
-                        this.emitBehaviorVfx(keyPrefix, 'summon', playerPos, nearest.position, range, effectiveTimeMs);
+                        const angle = (effectiveTimeMs * 0.0018) % (Math.PI * 2);
+                        const turretPos: Vec2 = {
+                            x: playerPos.x + Math.cos(-angle) * 62,
+                            y: playerPos.y + Math.sin(-angle) * 62,
+                        };
+                        this.emitBehaviorVfx(keyPrefix, 'summon', turretPos, nearest.position, behavior.radius ?? 48, effectiveTimeMs, level);
                     }
                 }
             }
@@ -195,11 +208,12 @@ export class SkillBehaviorExecutor {
 
     private emitBehaviorVfx(
         keyPrefix: string,
-        behaviorType: 'pulse' | 'aura' | 'orbit' | 'summon',
+        behaviorType: 'pulse' | 'aura' | 'orbit' | 'orbit_hit' | 'summon',
         origin: Vec2,
         target: Vec2,
         radius: number,
-        effectiveTimeMs: number
+        effectiveTimeMs: number,
+        level = 1
     ): void {
         const skillId = keyPrefix.split(':')[1] ?? keyPrefix;
         this.bus.emit({
@@ -217,6 +231,7 @@ export class SkillBehaviorExecutor {
                 targetX: target.x,
                 targetY: target.y,
                 radius,
+                level,
             },
         });
     }

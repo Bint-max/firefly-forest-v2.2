@@ -267,6 +267,7 @@ export class SkillSystem {
         this.state.retiredSkills.clear();
         this.state.createdFusions.clear();
         this.supplyVoucherCount = 0;
+        this.pool.resetCounters();
         this.stats.removeSourceByPrefix('skill:');
         this.stats.removeSourceByPrefix('fusion:');
     }

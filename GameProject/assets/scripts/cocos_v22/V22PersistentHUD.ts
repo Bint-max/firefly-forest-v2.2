@@ -362,7 +362,7 @@ export class V22PersistentHUD {
         }
 
         this.fusionBarNode.removeAllChildren();
-        const fusionSlotsCount = Math.max(3, Math.min(4, hud.fusionSkillSlots.length || 3));
+        const fusionSlotsCount = Math.max(3, Math.min(6, hud.fusionSkillSlots.length || 3));
         const fusionSlotSize = Math.min(44, this.fusionBarHeight - 10, Math.floor((this.fusionBarWidth - 20) / fusionSlotsCount));
         const fusionGap = Math.max(4, Math.floor((this.fusionBarWidth - 14 - fusionSlotSize * fusionSlotsCount) / Math.max(1, fusionSlotsCount - 1)));
         const fusionStartX = -this.fusionBarWidth * 0.5 + 7 + fusionSlotSize * 0.5;
