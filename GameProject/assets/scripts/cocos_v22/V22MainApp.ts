@@ -30,6 +30,7 @@ import {
 import { StorybookUIKit } from './StorybookUIKit';
 import { V22BattleCanvasView } from './V22BattleCanvasView';
 import { V22ScreenActions, V22ScreenViews } from './V22ScreenViews';
+import { V22PersistentHUD } from './V22PersistentHUD';
 import { loadAllV22Configs } from './V22ConfigBootstrap';
 import { V22AudioManager } from './V22AudioManager';
 
@@ -81,6 +82,7 @@ export class V22MainApp extends Component implements IUIRenderer {
     private bgSprite!: Sprite;
     private scrimGraphic!: Graphics;
     private uiContainer!: Node;
+    private persistentHud = new V22PersistentHUD();
 
     private lastBackgroundKey = '';
     private lastUiSignature = '';
@@ -105,9 +107,11 @@ export class V22MainApp extends Component implements IUIRenderer {
 
         this.save = new SaveService(new PlatformLocalStorageBackend());
         await this.save.load();
+        // 生产运行时启用 2 秒节流合并落盘，彻底杜绝击杀怪潮时每帧同步写存储引起的主线程卡顿抽帧
+        this.save.setWriteThrottleMs(2000);
 
         this.audio = new V22AudioManager(this.node);
-        this.audio.setSoundEnabled(this.save.getData().settings.soundEnabled);
+        this.audio.setSoundEnabled(this.save.getSettingsReadonly().soundEnabled);
 
         const loaded = await loadAllV22Configs({
             facadeConfig: this.buildDefaultConfig(),
@@ -158,26 +162,27 @@ export class V22MainApp extends Component implements IUIRenderer {
         }
 
         this.facade.update(clampedDt * 1000);
-        this.battleView.render(this.facade, clampedDt, this.save.getData().settings.reduceFlash);
+        // 零深拷贝读取只读设置，杜绝每帧 JSON.parse(JSON.stringify) 造成的 GC 抽帧
+        this.battleView.render(this.facade, clampedDt, this.save.getSettingsReadonly().reduceFlash);
 
-        // 仅在纯战斗画面（无任何弹窗打开）时节流刷新 HUD（约 10Hz），
-        // 严禁在升级/暂停/结算弹窗展示期间销毁重建卡片节点导致点击失效！
-        const navState = this.facade.navigation.getState();
-        if (navState.currentPage === 'UI-RUN' && navState.activeModal === null) {
+        // 战斗中采用零重建持久化 HUD 原地增量更新（10Hz），绝不销毁重建节点树！
+        if (this.persistentHud.rootNode.active) {
             this.hudRefreshAccum += clampedDt;
             if (this.hudRefreshAccum >= 0.1) {
                 this.hudRefreshAccum = 0;
-                this.forceRefreshUI();
+                this.persistentHud.sync(this.facade.getHudSnapshot());
             }
         }
     }
 
     protected onDestroy(): void {
+        this.save?.flush().catch(() => undefined);
         this.facade?.destroy();
     }
 
     /**
      * IUIRenderer 回调：同步最新背景与梦幻绘本风界面。
+     * 战斗画面 UI-RUN 使用持久化 HUD 零重建更新，彻底消除周期性抽帧。
      */
     onFrame(frame: UIRenderFrame): void {
         const bg = frame.activeBackground;
@@ -197,7 +202,24 @@ export class V22MainApp extends Component implements IUIRenderer {
             );
         }
 
-        const sig = `${bp.screenId}|${frame.navigation.activeModal?.eventId ?? ''}|${this.facade.pauseModal.getState().confirmingEndRun}|${this.facade.resultModal.getState()?.rewardClaimed ?? false}|${this.uiState.taskTab}|${this.uiState.dexTab}|${frame.hud.formattedTime}|${Math.ceil(frame.hud.hp)}|${frame.hud.kills}|${frame.hud.level}`;
+        // UI-RUN 走持久化零重建 HUD 通道
+        if (bp.screenId === 'UI-RUN') {
+            if (this.lastUiSignature !== 'UI-RUN') {
+                this.lastUiSignature = 'UI-RUN';
+                this.uiContainer.removeAllChildren();
+                this.persistentHud.mount(this.node, bp, () => {
+                    this.facade.pauseGame(false);
+                    this.save.flush().catch(() => undefined);
+                    this.forceRefreshUI();
+                });
+            }
+            this.persistentHud.sync(frame.hud);
+            return;
+        }
+
+        // 切换到非战斗页或任意弹窗时隐藏 HUD，按签名变化渲染对应界面
+        this.persistentHud.hide();
+        const sig = `${bp.screenId}|${frame.navigation.activeModal?.eventId ?? ''}|${this.facade.pauseModal.getState().confirmingEndRun}|${this.facade.resultModal.getState()?.rewardClaimed ?? false}|${this.uiState.taskTab}|${this.uiState.dexTab}`;
         if (sig === this.lastUiSignature) return;
         this.lastUiSignature = sig;
 
@@ -292,6 +314,7 @@ export class V22MainApp extends Component implements IUIRenderer {
         const g = globalThis as { tt?: { onHide?: (cb: () => void) => void; onShow?: (cb: () => void) => void } };
         g.tt?.onHide?.(() => {
             this.facade?.onAppHide();
+            this.save?.flush().catch(() => undefined);
             this.forceRefreshUI();
         });
         g.tt?.onShow?.(() => {

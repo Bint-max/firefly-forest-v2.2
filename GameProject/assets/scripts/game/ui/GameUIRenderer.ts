@@ -42,6 +42,8 @@ export class UIRenderBridge {
     private accessibility: VisualAccessibilityOptions;
     private insets: Partial<SafeAreaInsets>;
     private renderer: IUIRenderer | null = null;
+    private readonly layoutCache = new Map<AllUIScreenId, ScreenLayoutBlueprint>();
+    private readonly bgCache = new Map<AllUIScreenId, ScreenBackgroundSpec>();
 
     constructor(
         viewportWidth = 852,
@@ -66,12 +68,14 @@ export class UIRenderBridge {
     updateViewport(width: number, height: number, insets: Partial<SafeAreaInsets> = {}): ResponsiveUILayout {
         this.insets = { ...insets };
         this.layout = computeResponsiveLayout(width, height, insets);
+        this.layoutCache.clear();
         return this.layout;
     }
 
     updateAccessibility(options: VisualAccessibilityOptions): ThemeMotionTokens {
         this.accessibility = { ...options };
         this.motion = resolveMotionTokens(options);
+        this.bgCache.clear();
         return this.motion;
     }
 
@@ -85,18 +89,30 @@ export class UIRenderBridge {
 
     pushFrame(navigation: UINavigationState, hud: BattleHUDSnapshot): UIRenderFrame {
         const activeScreenId = this.resolveActiveScreenId(navigation);
+        let activeScreenLayout = this.layoutCache.get(activeScreenId);
+        if (!activeScreenLayout) {
+            activeScreenLayout = getScreenLayoutBlueprint(
+                activeScreenId,
+                this.layout.viewportWidth,
+                this.layout.viewportHeight,
+                this.insets
+            );
+            this.layoutCache.set(activeScreenId, activeScreenLayout);
+        }
+
+        let activeBackground = this.bgCache.get(activeScreenId);
+        if (!activeBackground) {
+            activeBackground = resolveScreenBackground(activeScreenId, this.accessibility);
+            this.bgCache.set(activeScreenId, activeBackground);
+        }
+
         const frame: UIRenderFrame = {
             navigation,
             hud,
             layout: this.layout,
             motion: this.motion,
-            activeScreenLayout: getScreenLayoutBlueprint(
-                activeScreenId,
-                this.layout.viewportWidth,
-                this.layout.viewportHeight,
-                this.insets
-            ),
-            activeBackground: resolveScreenBackground(activeScreenId, this.accessibility),
+            activeScreenLayout,
+            activeBackground,
         };
         this.renderer?.onFrame(frame);
         return frame;

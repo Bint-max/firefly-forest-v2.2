@@ -17,15 +17,25 @@ import {
 } from 'cc';
 import { UI_PALETTE } from '../game/ui/UITheme';
 
+const COLOR_CACHE = new Map<string, Color>();
+const ICON_SF_CACHE = new Map<string, SpriteFrame>();
+
 /**
- * 将十六进制颜色字符串转换为 Cocos Color。
+ * 将十六进制颜色字符串转换为 Cocos Color（带全局缓存，杜绝每帧 new Color 造成 GC 抽帧）。
  */
 export function hexColor(hex: string, alpha = 255): Color {
-    const clean = hex.replace('#', '');
-    const r = parseInt(clean.slice(0, 2), 16) || 0;
-    const g = parseInt(clean.slice(2, 4), 16) || 0;
-    const b = parseInt(clean.slice(4, 6), 16) || 0;
-    return new Color(r, g, b, alpha);
+    const a = alpha < 0 ? 0 : alpha > 255 ? 255 : (alpha | 0);
+    const key = `${hex}_${a}`;
+    let cached = COLOR_CACHE.get(key);
+    if (!cached) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.slice(0, 2), 16) || 0;
+        const g = parseInt(clean.slice(2, 4), 16) || 0;
+        const b = parseInt(clean.slice(4, 6), 16) || 0;
+        cached = new Color(r, g, b, a);
+        COLOR_CACHE.set(key, cached);
+    }
+    return cached;
 }
 
 /**
@@ -243,7 +253,7 @@ export class StorybookUIKit {
     }
 
     /**
-     * 异步加载技能/融合图标（assets/resources/art/skills/*）并保持正方形尺寸。
+     * 异步加载技能/融合图标（assets/resources/art/skills/*），内置 SpriteFrame 缓存避免重复 IO。
      */
     static createIconSprite(name: string, iconPath: string | undefined, size: number): Node {
         const node = new Node(name);
@@ -253,23 +263,80 @@ export class StorybookUIKit {
         if (!iconPath) return node;
 
         const cleanKey = iconPath.replace(/\.png$/i, '');
+        const cached = ICON_SF_CACHE.get(cleanKey);
+        if (cached) {
+            sprite.spriteFrame = cached;
+            ui.setContentSize(size, size);
+            return node;
+        }
+
         resources.load(`${cleanKey}/spriteFrame`, SpriteFrame, (err, sf) => {
-            if (!err && sf && sprite.isValid) {
-                sprite.spriteFrame = sf;
-                ui.setContentSize(size, size);
+            if (!err && sf) {
+                ICON_SF_CACHE.set(cleanKey, sf);
+                if (sprite.isValid) {
+                    sprite.spriteFrame = sf;
+                    ui.setContentSize(size, size);
+                }
                 return;
             }
             resources.load(cleanKey, ImageAsset, (imgErr, img) => {
-                if (imgErr || !img || !sprite.isValid) return;
+                if (imgErr || !img) return;
                 const tex = new Texture2D();
                 tex.image = img;
                 const sf2 = new SpriteFrame();
                 sf2.texture = tex;
-                sprite.spriteFrame = sf2;
-                ui.setContentSize(size, size);
+                ICON_SF_CACHE.set(cleanKey, sf2);
+                if (sprite.isValid) {
+                    sprite.spriteFrame = sf2;
+                    ui.setContentSize(size, size);
+                }
             });
         });
         return node;
+    }
+
+    /**
+     * 零重建原地更新进度条 Graphics 与文本（供战斗 HUD 高频刷新使用，杜绝节点重建抽帧）。
+     */
+    static redrawProgressBar(
+        node: Node,
+        width: number,
+        height: number,
+        ratio: number,
+        fillHex: string,
+        trackHex: string,
+        text?: string
+    ): void {
+        const g = node.getComponent(Graphics);
+        if (g) {
+            g.clear();
+            const r = height * 0.48;
+            const x = -width * 0.5;
+            const y = -height * 0.5;
+            g.fillColor = hexColor(trackHex, 235);
+            g.roundRect(x, y, width, height, r);
+            g.fill();
+
+            const clamped = Math.max(0, Math.min(1, ratio));
+            if (clamped > 0.01) {
+                const fillW = Math.max(height, width * clamped);
+                g.fillColor = hexColor(fillHex, 255);
+                g.roundRect(x + 1, y + 1, Math.min(width - 2, fillW - 2), height - 2, Math.max(4, r - 1));
+                g.fill();
+            }
+
+            g.strokeColor = hexColor('#FFF0F8', 170);
+            g.lineWidth = 1.5;
+            g.roundRect(x, y, width, height, r);
+            g.stroke();
+        }
+        if (text !== undefined) {
+            const valNode = node.getChildByName('Value');
+            const lbl = valNode?.getComponent(Label);
+            if (lbl && lbl.string !== text) {
+                lbl.string = text;
+            }
+        }
     }
 
     /**

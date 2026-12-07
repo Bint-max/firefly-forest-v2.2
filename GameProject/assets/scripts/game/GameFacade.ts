@@ -114,6 +114,7 @@ export class GameFacade {
     private currentRunId = '';
     private kills = 0;
     private stardust = 0;
+    private hudSyncAccumMs = 0;
     private destroyed = false;
     private unsubscribers: Array<() => void> = [];
 
@@ -278,7 +279,12 @@ export class GameFacade {
             }
         }
 
-        this.syncHudAndPush();
+        // 节流同步 HUD 与渲染帧（每 100ms 一次），避免每帧 60 次分配快照对象造成 GC 抽帧
+        this.hudSyncAccumMs += deltaMs;
+        if (this.hudSyncAccumMs >= 100) {
+            this.hudSyncAccumMs = 0;
+            this.syncHudAndPush();
+        }
     }
 
     /**

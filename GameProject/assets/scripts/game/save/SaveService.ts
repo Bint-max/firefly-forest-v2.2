@@ -102,12 +102,44 @@ const LEGACY_KEYS: Record<string, string> = {
 export class SaveService {
     private data: SaveData = JSON.parse(JSON.stringify(DEFAULT_SAVE_DATA));
     private loaded = false;
+    private writeThrottleMs = 0;
+    private lastSaveAtMs = 0;
+    private pendingTimer: ReturnType<typeof setTimeout> | null = null;
+    private dirty = false;
 
     constructor(
         private readonly storage: StorageBackend,
         private readonly saveKey = 'firefly.v22.save',
         private readonly context: SaveMigrationContext = { backupOldData: true }
     ) {}
+
+    /**
+     * 设置自动保存节流间隔（毫秒）。
+     * 生产环境建议设为 2000ms，避免击杀怪潮时频繁触发同步磁盘 I/O（tt.setStorageSync）引起抽帧；
+     * 测试环境默认 0ms 立即写入。
+     */
+    setWriteThrottleMs(ms: number): void {
+        this.writeThrottleMs = Math.max(0, ms);
+    }
+
+    /**
+     * 获取只读设置快照（无深拷贝开销，供渲染主循环高频读取，避免每帧 JSON.stringify/parse 引起 GC 抽帧）。
+     */
+    getSettingsReadonly(): Readonly<SaveSettings> {
+        return this.data.settings;
+    }
+
+    /**
+     * 立即将待保存的脏数据刷入存储（用于暂停、切后台、结算、领奖/购买等关键节点）。
+     */
+    async flush(): Promise<void> {
+        if (this.pendingTimer !== null) {
+            clearTimeout(this.pendingTimer);
+            this.pendingTimer = null;
+        }
+        if (!this.dirty) return;
+        await this.saveNow();
+    }
 
     /**
      * 异步加载存档。
@@ -130,14 +162,49 @@ export class SaveService {
     }
 
     /**
-     * 异步保存存档。
+     * 异步保存存档（支持节流合并写入，防止高频事件引发主线程存储阻塞）。
      */
-    async save(): Promise<void> {
+    async save(immediate = false): Promise<void> {
         this.data.updatedAt = Date.now();
         this.data.saveVersion = SAVE_VERSION;
+        this.dirty = true;
+
+        if (immediate || this.writeThrottleMs <= 0) {
+            if (this.pendingTimer !== null) {
+                clearTimeout(this.pendingTimer);
+                this.pendingTimer = null;
+            }
+            await this.saveNow();
+            return;
+        }
+
+        const elapsed = Date.now() - this.lastSaveAtMs;
+        if (elapsed >= this.writeThrottleMs) {
+            if (this.pendingTimer !== null) {
+                clearTimeout(this.pendingTimer);
+                this.pendingTimer = null;
+            }
+            await this.saveNow();
+            return;
+        }
+
+        if (this.pendingTimer === null) {
+            this.pendingTimer = setTimeout(() => {
+                this.pendingTimer = null;
+                if (this.dirty) {
+                    this.saveNow().catch((err) => console.error('[SaveService] throttled save failed:', err));
+                }
+            }, this.writeThrottleMs - elapsed);
+        }
+    }
+
+    private async saveNow(): Promise<void> {
+        this.dirty = false;
+        this.lastSaveAtMs = Date.now();
         try {
             await this.storage.setItem(this.saveKey, JSON.stringify(this.data));
         } catch (err) {
+            this.dirty = true;
             console.error('[SaveService] save failed:', err);
             throw err;
         }

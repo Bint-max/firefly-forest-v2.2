@@ -31,21 +31,27 @@ interface ActiveVfx {
 export class V22BattleCanvasView {
     readonly rootNode: Node;
     private readonly g: Graphics;
+    private viewHalfW = 520;
+    private viewHalfH = 320;
     private pulsePhase = 0;
     private orbitPhase = 0;
     private readonly vfxList: ActiveVfx[] = [];
-    private static readonly MAX_VFX = 36;
+    private static readonly MAX_VFX = 32;
 
     constructor(width: number, height: number) {
         this.rootNode = new Node('V22BattleCanvas');
         const ui = this.rootNode.addComponent(UITransform);
         ui.setContentSize(width, height);
+        this.viewHalfW = width * 0.5 + 64;
+        this.viewHalfH = height * 0.5 + 64;
         this.g = this.rootNode.addComponent(Graphics);
     }
 
     resize(width: number, height: number): void {
         const ui = this.rootNode.getComponent(UITransform);
         ui?.setContentSize(width, height);
+        this.viewHalfW = width * 0.5 + 64;
+        this.viewHalfH = height * 0.5 + 64;
     }
 
     /**
@@ -153,39 +159,62 @@ export class V22BattleCanvasView {
         // 4. 瞬时技能特效队列（脉冲波纹、闪电链、击杀星尘爆裂）
         this.updateAndDrawVfx(dtSec, toScreenX, toScreenY, reduceFlash);
 
-        // 5. XP 蓝星宝石与四角金星屑
-        for (const xp of facade.enemies.getXpGems()) {
-            if (!xp.active) continue;
-            this.drawDiamond(toScreenX(xp.position.x), toScreenY(xp.position.y), 6, UI_PALETTE.xpStarlight, '#E6F7FF');
-        }
-        for (const dust of facade.enemies.getStardust()) {
-            if (!dust.active) continue;
-            this.drawDiamond(toScreenX(dust.position.x), toScreenY(dust.position.y), 7, UI_PALETTE.fireflyGold, '#FFF7D6');
-        }
-
-        // 6. 普通/精英软糖怪
-        for (const enemy of facade.enemies.getEnemies()) {
-            if (!enemy.active) continue;
-            const ex = toScreenX(enemy.position.x);
-            const ey = toScreenY(enemy.position.y);
-            const r = enemy.radius;
-
-            g.fillColor = hexColor('#2E182B', 80);
-            g.ellipse(ex, ey - r * 0.72, r * 0.9, r * 0.4);
+        // 5. XP 蓝星宝石与四角金星屑（视口裁剪 + 合并单次 fill 批处理，大幅降低 Graphics 顶点提交次数）
+        const halfW = this.viewHalfW;
+        const halfH = this.viewHalfH;
+        const xpGems = facade.enemies.getXpGems();
+        if (xpGems.length > 0) {
+            g.fillColor = hexColor(UI_PALETTE.xpStarlight, 245);
+            for (let i = 0; i < xpGems.length; i++) {
+                const xp = xpGems[i];
+                if (!xp.active) continue;
+                const sx = xp.position.x - camX;
+                const sy = xp.position.y - camY;
+                if (sx < -halfW || sx > halfW || sy < -halfH || sy > halfH) continue;
+                g.moveTo(sx, sy + 6);
+                g.lineTo(sx + 6, sy);
+                g.lineTo(sx, sy - 6);
+                g.lineTo(sx - 6, sy);
+                g.close();
+            }
             g.fill();
+        }
+        const stardusts = facade.enemies.getStardust();
+        if (stardusts.length > 0) {
+            g.fillColor = hexColor(UI_PALETTE.fireflyGold, 245);
+            for (let i = 0; i < stardusts.length; i++) {
+                const dust = stardusts[i];
+                if (!dust.active) continue;
+                const sx = dust.position.x - camX;
+                const sy = dust.position.y - camY;
+                if (sx < -halfW || sx > halfW || sy < -halfH || sy > halfH) continue;
+                g.moveTo(sx, sy + 7);
+                g.lineTo(sx + 7, sy);
+                g.lineTo(sx, sy - 7);
+                g.lineTo(sx - 7, sy);
+                g.close();
+            }
+            g.fill();
+        }
 
-            const fill = enemy.isElite ? '#FF8A5B' : '#D966B8';
-            const border = enemy.isElite ? UI_PALETTE.fireflyGold : '#FFD1EC';
+        // 6. 普通/精英软糖怪（视口裁剪 + 移除高开销 ellipse/roundRect + 零 new Color 分配）
+        const enemies = facade.enemies.getEnemies();
+        for (let i = 0; i < enemies.length; i++) {
+            const enemy = enemies[i];
+            if (!enemy.active) continue;
+            const ex = enemy.position.x - camX;
+            const ey = enemy.position.y - camY;
+            const r = enemy.radius;
+            if (ex < -halfW - r || ex > halfW + r || ey < -halfH - r || ey > halfH + r) continue;
+
+            const fill = enemy.elite ? '#FF8A5B' : '#D966B8';
+            const border = enemy.elite ? UI_PALETTE.fireflyGold : '#FFD1EC';
             g.fillColor = hexColor(fill, 240);
             g.circle(ex, ey, r);
             g.fill();
 
-            g.fillColor = new Color(255, 255, 255, 165);
-            g.circle(ex - r * 0.3, ey + r * 0.3, Math.max(2.5, r * 0.22));
-            g.fill();
-
             g.strokeColor = hexColor(border, 245);
-            g.lineWidth = enemy.isElite ? 3 : 2;
+            g.lineWidth = enemy.elite ? 3 : 1.8;
             g.circle(ex, ey, r);
             g.stroke();
 
@@ -193,10 +222,10 @@ export class V22BattleCanvasView {
                 const bw = Math.max(24, r * 2);
                 const ratio = Math.max(0, enemy.hp / enemy.maxHp);
                 g.fillColor = hexColor('#2E182B', 200);
-                g.roundRect(ex - bw * 0.5, ey + r + 5, bw, 4, 2);
+                g.rect(ex - bw * 0.5, ey + r + 4, bw, 4);
                 g.fill();
                 g.fillColor = hexColor(UI_PALETTE.hpCrimson, 255);
-                g.roundRect(ex - bw * 0.5, ey + r + 5, bw * ratio, 4, 2);
+                g.rect(ex - bw * 0.5, ey + r + 4, bw * ratio, 4);
                 g.fill();
             }
         }
@@ -242,11 +271,14 @@ export class V22BattleCanvasView {
             }
         }
 
-        // 9. 差异化梦幻弹道渲染（星辉弹/泡泡/月刃/雷电/融合弹）
-        for (const proj of facade.projectiles.getProjectiles()) {
+        // 9. 差异化梦幻弹道渲染（带视口裁剪）
+        const projectiles = facade.projectiles.getProjectiles();
+        for (let i = 0; i < projectiles.length; i++) {
+            const proj = projectiles[i];
             if (!proj.active) continue;
-            const px = toScreenX(proj.position.x);
-            const py = toScreenY(proj.position.y);
+            const px = proj.position.x - camX;
+            const py = proj.position.y - camY;
+            if (px < -halfW || px > halfW || py < -halfH || py > halfH) continue;
             this.drawStyledProjectile(px, py, proj.velocity.x, proj.velocity.y, proj.radius, proj.skillId, reduceFlash);
         }
     }
